@@ -677,7 +677,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 selectedCardUids = emptyList(),
                 catchablePlayerIndex = null,
                 sunBreathingsUsed = it.sunBreathingsUsed + 1,
-                burstEvent = ParticleBurstEvent(System.nanoTime(), BreathingSuit.FLAME, 55, true)
+                burstEvent = ParticleBurstEvent(
+                    id = System.nanoTime(),
+                    suit = BreathingSuit.FLAME,
+                    count = 115,
+                    shake = true,
+                    chainLength = 4,
+                    isChainExplosion = true
+                )
             )
         }
 
@@ -807,6 +814,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         var cutInSuit = chosenSuit
 
         if (chainLength > 1) {
+            soundEngine.playTaiko()
             logMsg = "${player.name} unleashed a $chainLength-Form ${chosenSuit.displayName} Chain (+${chainLength * 20}% Gauge)."
             cutInJp = "${chosenSuit.jpName} • 連撃"
             cutInEn = "$chainLength-FORM CHAIN"
@@ -876,6 +884,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             CardType.NUMBER -> Unit
         }
 
+        val isChainExplosion = chainLength > 1
+        val particleCount = when {
+            isChainExplosion -> (68 + chainLength * 20).coerceAtMost(130)
+            shake -> 44
+            else -> 22
+        }
+
         _uiState.update {
             it.copy(
                 players = updatedPlayers,
@@ -883,10 +898,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 direction = newDirection,
                 drawStack = newDrawStack,
                 burstEvent = ParticleBurstEvent(
-                    System.nanoTime(),
-                    cutInSuit,
-                    if (shake) 44 else 22,
-                    shake
+                    id = System.nanoTime(),
+                    suit = cutInSuit,
+                    count = particleCount,
+                    shake = shake,
+                    chainLength = chainLength,
+                    isChainExplosion = isChainExplosion
                 )
             )
         }

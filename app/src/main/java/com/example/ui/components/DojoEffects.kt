@@ -38,6 +38,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -140,10 +143,26 @@ fun DojoBackdropCanvas(
 }
 
 private data class BurstParticle(
-    val vx: Float,
-    val vy: Float,
+    val angle: Float,
+    val speed: Float,
+    val spin: Float,
     val radius: Float,
+    val color: Color,
+    val streakFactor: Float
+)
+
+private data class ChainSlashArc(
+    val startAngle: Float,
+    val sweepAngle: Float,
+    val radiusFraction: Float,
+    val thickness: Float,
     val color: Color
+)
+
+private data class LightningArcSeed(
+    val baseAngle: Float,
+    val jitterSeed: Float,
+    val reachFraction: Float
 )
 
 @Composable
@@ -152,42 +171,224 @@ fun ParticleBurstOverlay(
     modifier: Modifier = Modifier
 ) {
     var activeParticles by remember { mutableStateOf<List<BurstParticle>>(emptyList()) }
+    var activeSlashes by remember { mutableStateOf<List<ChainSlashArc>>(emptyList()) }
+    var activeBolts by remember { mutableStateOf<List<LightningArcSeed>>(emptyList()) }
+    var activeSuit by remember { mutableStateOf(BreathingSuit.WATER) }
+    var isChainBurst by remember { mutableStateOf(false) }
+    var burstChainLen by remember { mutableStateOf(1) }
     var elapsed by remember { mutableFloatStateOf(1f) }
 
     LaunchedEffect(burstEvent?.id) {
         if (burstEvent == null) return@LaunchedEffect
         val rng = Random(burstEvent.id)
-        val baseColor = burstEvent.suit.primaryColor
-        activeParticles = List(burstEvent.count.coerceAtMost(60)) { i ->
+        val suit = burstEvent.suit
+        val chainBoost = burstEvent.isChainExplosion
+        val len = burstEvent.chainLength.coerceAtLeast(1)
+
+        activeSuit = suit
+        isChainBurst = chainBoost
+        burstChainLen = len
+
+        val secondaryTint = when (suit) {
+            BreathingSuit.WATER -> Color(0xFFBAE6FD)
+            BreathingSuit.FLAME -> Color(0xFFFDE047)
+            BreathingSuit.THUNDER -> Color(0xFFFFFFFF)
+            BreathingSuit.BEAST -> Color(0xFF6EE7B7)
+            BreathingSuit.DEMON -> Color(0xFFF472B6)
+        }
+
+        val maxCount = if (chainBoost) 130 else 60
+        activeParticles = List(burstEvent.count.coerceAtMost(maxCount)) { i ->
             val angle = rng.nextFloat() * 2f * PI.toFloat()
-            val speed = 160f + rng.nextFloat() * 440f
+            val baseSpeed = if (chainBoost) 260f + len * 45f else 170f
+            val speed = baseSpeed + rng.nextFloat() * (if (chainBoost) 780f else 440f)
+            val spinSign = if (i % 2 == 0) 1f else -1f
+            val spin = when (suit) {
+                BreathingSuit.WATER -> spinSign * (1.2f + rng.nextFloat() * 1.4f)
+                BreathingSuit.FLAME -> spinSign * (0.4f + rng.nextFloat() * 0.7f)
+                BreathingSuit.BEAST -> spinSign * (0.9f + rng.nextFloat() * 1.1f)
+                else -> spinSign * (0.3f + rng.nextFloat() * 0.6f)
+            }
             BurstParticle(
-                vx = cos(angle) * speed,
-                vy = sin(angle) * speed,
-                radius = 4f + rng.nextFloat() * 7f,
-                color = if (i % 4 == 0) NichirinGold else baseColor
+                angle = angle,
+                speed = speed,
+                spin = spin,
+                radius = (if (chainBoost) 4.5f else 3.8f) + rng.nextFloat() * (if (chainBoost) 8.5f else 6.5f),
+                color = when (i % 4) {
+                    0 -> NichirinGold
+                    1 -> secondaryTint
+                    else -> suit.primaryColor
+                },
+                streakFactor = if (chainBoost) 0.055f + rng.nextFloat() * 0.055f else 0.03f
             )
         }
+
+        activeSlashes = if (chainBoost) {
+            List((len + 1).coerceIn(2, 5)) { i ->
+                ChainSlashArc(
+                    startAngle = rng.nextFloat() * 360f,
+                    sweepAngle = (110f + rng.nextFloat() * 95f) * if (i % 2 == 0) 1f else -1f,
+                    radiusFraction = 0.20f + i * 0.075f,
+                    thickness = 6f + (len * 1.8f).coerceAtMost(10f),
+                    color = if (i % 2 == 0) suit.primaryColor else NichirinGold
+                )
+            }
+        } else {
+            emptyList()
+        }
+
+        activeBolts = if (chainBoost && (suit == BreathingSuit.THUNDER || suit == BreathingSuit.BEAST)) {
+            List((4 + len * 2).coerceAtMost(12)) { i ->
+                LightningArcSeed(
+                    baseAngle = (i * (2f * PI.toFloat() / (4 + len * 2))) + rng.nextFloat() * 0.35f,
+                    jitterSeed = rng.nextFloat() * 100f,
+                    reachFraction = 0.32f + rng.nextFloat() * 0.26f
+                )
+            }
+        } else {
+            emptyList()
+        }
+
+        val durationNs = if (chainBoost) 920_000_000f else 660_000_000f
         elapsed = 0f
         val startNs = withFrameNanos { it }
         while (elapsed < 1f) {
             val nowNs = withFrameNanos { it }
-            elapsed = ((nowNs - startNs) / 680_000_000f).coerceIn(0f, 1f)
+            elapsed = ((nowNs - startNs) / durationNs).coerceIn(0f, 1f)
         }
         activeParticles = emptyList()
+        activeSlashes = emptyList()
+        activeBolts = emptyList()
     }
 
     if (activeParticles.isNotEmpty() && elapsed < 1f) {
         Canvas(modifier = modifier.fillMaxSize()) {
             val cx = size.width * 0.5f
-            val cy = size.height * 0.46f
+            val cy = size.height * 0.45f
             val alpha = (1f - elapsed).coerceIn(0f, 1f)
-            activeParticles.forEach { pt ->
-                val x = cx + pt.vx * elapsed
-                val y = cy + pt.vy * elapsed + 210f * elapsed * elapsed
+
+            // 1. Brief Elemental Flash & Dual Expanding Shockwave Rings on Chains
+            if (isChainBurst) {
+                val flashAlpha = ((1f - elapsed * 3.4f).coerceIn(0f, 1f)) * 0.30f
+                if (flashAlpha > 0.01f) {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                NichirinGold.copy(alpha = flashAlpha * 0.9f),
+                                activeSuit.primaryColor.copy(alpha = flashAlpha),
+                                Color.Transparent
+                            ),
+                            center = Offset(cx, cy),
+                            radius = size.minDimension * 0.72f
+                        ),
+                        radius = size.minDimension * 0.72f,
+                        center = Offset(cx, cy)
+                    )
+                }
+
+                val outerRadius = (0.08f + elapsed * 0.62f) * size.minDimension
                 drawCircle(
-                    color = pt.color.copy(alpha = alpha * 0.85f),
-                    radius = pt.radius * (1f - elapsed * 0.55f),
+                    color = activeSuit.primaryColor.copy(alpha = alpha * 0.78f),
+                    radius = outerRadius,
+                    center = Offset(cx, cy),
+                    style = Stroke(width = (10f * (1f - elapsed * 0.75f)).coerceAtLeast(1.5f))
+                )
+
+                val innerProgress = (elapsed - 0.06f).coerceIn(0f, 1f)
+                if (innerProgress > 0f) {
+                    val innerRadius = (0.05f + innerProgress * 0.48f) * size.minDimension
+                    drawCircle(
+                        color = NichirinGold.copy(alpha = (1f - innerProgress) * 0.85f),
+                        radius = innerRadius,
+                        center = Offset(cx, cy),
+                        style = Stroke(width = (5f * (1f - innerProgress * 0.65f)).coerceAtLeast(1f))
+                    )
+                }
+
+                // 2. Sweeping Katana / Breathing Slash Arcs
+                val slashFade = (1f - elapsed * 1.45f).coerceIn(0f, 1f)
+                if (slashFade > 0.01f) {
+                    val slashGrow = (elapsed * 2.6f).coerceIn(0f, 1f)
+                    activeSlashes.forEach { arc ->
+                        val r = size.minDimension * arc.radiusFraction * (0.75f + elapsed * 0.55f)
+                        drawArc(
+                            color = arc.color.copy(alpha = slashFade * 0.85f),
+                            startAngle = arc.startAngle + elapsed * 65f,
+                            sweepAngle = arc.sweepAngle * slashGrow,
+                            useCenter = false,
+                            topLeft = Offset(cx - r, cy - r),
+                            size = Size(r * 2f, r * 2f),
+                            style = Stroke(
+                                width = arc.thickness * slashFade,
+                                cap = StrokeCap.Round
+                            )
+                        )
+                    }
+                }
+
+                // 3. Radial Thunder / Beast Fang Jagged Streaks
+                if (activeBolts.isNotEmpty() && elapsed < 0.52f) {
+                    val boltAlpha = (1f - elapsed / 0.52f).coerceIn(0f, 1f)
+                    activeBolts.forEach { bolt ->
+                        val path = Path().apply {
+                            moveTo(cx, cy)
+                            val segments = 5
+                            for (seg in 1..segments) {
+                                val frac = seg / segments.toFloat()
+                                val dist = size.minDimension * bolt.reachFraction * frac * (0.4f + elapsed * 1.35f)
+                                val zig = sin(bolt.jitterSeed + seg * 2.7f + elapsed * 24f) * (22f * frac)
+                                val perpAngle = bolt.baseAngle + (PI.toFloat() / 2f)
+                                val px = cx + cos(bolt.baseAngle) * dist + cos(perpAngle) * zig
+                                val py = cy + sin(bolt.baseAngle) * dist + sin(perpAngle) * zig
+                                lineTo(px, py)
+                            }
+                        }
+                        drawPath(
+                            path = path,
+                            color = activeSuit.primaryColor.copy(alpha = boltAlpha * 0.9f),
+                            style = Stroke(width = 4.5f * boltAlpha, cap = StrokeCap.Round)
+                        )
+                        drawPath(
+                            path = path,
+                            color = Color.White.copy(alpha = boltAlpha * 0.75f),
+                            style = Stroke(width = 1.8f * boltAlpha, cap = StrokeCap.Round)
+                        )
+                    }
+                }
+            }
+
+            // 4. Elemental Velocity-Trailed Particles
+            val gravityY = when (activeSuit) {
+                BreathingSuit.FLAME -> -240f
+                BreathingSuit.THUNDER -> 40f
+                else -> 195f
+            }
+            activeParticles.forEach { pt ->
+                val curAngle = pt.angle + pt.spin * elapsed
+                val prevT = (elapsed - pt.streakFactor).coerceAtLeast(0f)
+                val prevAngle = pt.angle + pt.spin * prevT
+
+                val dist = pt.speed * (elapsed - 0.18f * elapsed * elapsed)
+                val prevDist = pt.speed * (prevT - 0.18f * prevT * prevT)
+
+                val x = cx + cos(curAngle) * dist
+                val y = cy + sin(curAngle) * dist + gravityY * elapsed * elapsed
+                val px = cx + cos(prevAngle) * prevDist
+                val py = cy + sin(prevAngle) * prevDist + gravityY * prevT * prevT
+
+                val pRadius = pt.radius * (1f - elapsed * 0.55f)
+                if (isChainBurst) {
+                    drawLine(
+                        color = pt.color.copy(alpha = alpha * 0.72f),
+                        start = Offset(px, py),
+                        end = Offset(x, y),
+                        strokeWidth = (pRadius * 1.15f).coerceAtLeast(1.5f),
+                        cap = StrokeCap.Round
+                    )
+                }
+                drawCircle(
+                    color = pt.color.copy(alpha = alpha * 0.90f),
+                    radius = pRadius,
                     center = Offset(x, y)
                 )
             }

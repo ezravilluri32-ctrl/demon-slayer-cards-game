@@ -27,6 +27,7 @@ object DeckFactory {
             VillainSlot(5, "Kanao • Vermilion", CharacterId.KANAO, "Flower Breathing: +15% bonus gauge"),
             VillainSlot(6, "Mitsuri • Love Whip", CharacterId.MITSURI, "Love Breathing: +15% bonus gauge"),
             VillainSlot(7, "Tanjiro • Sun Halo", CharacterId.TANJIRO, "Hinokami Kagura: +15% bonus gauge"),
+            VillainSlot(8, "Yoriichi • Sun Halo", CharacterId.YORIICHI, "Sun Breathing: +15% bonus gauge"),
             VillainSlot(9, "Rengoku • 9th Form", CharacterId.RENGOKU, "Purgatory Flame: +15% bonus gauge")
         ),
         BreathingSuit.THUNDER to listOf(
@@ -225,6 +226,7 @@ object DeckFactory {
         CharacterId.SANEMI -> R.drawable.card_art_sanemi
         CharacterId.AKAZA -> R.drawable.card_art_akaza
         CharacterId.GYOMEI -> R.drawable.card_art_gyomei
+        CharacterId.YORIICHI -> R.drawable.card_art_yoriichi
         else -> null
     }
 }

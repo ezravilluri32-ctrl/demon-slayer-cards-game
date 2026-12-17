@@ -141,7 +141,7 @@ private fun DrawScope.drawCharacterEmblem(characterId: CharacterId) {
             }
             drawPath(bolt, color = characterId.accentColor)
         }
-        CharacterId.RENGOKU, CharacterId.AKAZA, CharacterId.DAKI -> {
+        CharacterId.RENGOKU, CharacterId.AKAZA, CharacterId.DAKI, CharacterId.YORIICHI -> {
             val outerFlame = Path().apply {
                 moveTo(cx, h * 0.15f)
                 quadraticTo(w * 0.82f, h * 0.48f, cx, h * 0.85f)

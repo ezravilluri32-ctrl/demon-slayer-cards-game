@@ -83,7 +83,8 @@ enum class CharacterId(
     TENGEN("Tengen Uzui", "Sound Hashira", Color(0xFFF59E0B), Color(0xFFE11D48), false),
     GENYA("Genya Shinazugawa", "Demon Slayer", Color(0xFFA855F7), Color(0xFF7F1D1D), false),
     SANEMI("Sanemi Shinazugawa", "Wind Hashira", Color(0xFF4ADE80), Color(0xFF15803D), false),
-    GYOMEI("Gyomei Himejima", "Stone Hashira", Color(0xFFD6D3D1), Color(0xFF78716C), false)
+    GYOMEI("Gyomei Himejima", "Stone Hashira", Color(0xFFD6D3D1), Color(0xFF78716C), false),
+    YORIICHI("Yoriichi Tsugikuni", "Sun Breathing", Color(0xFFFDE047), Color(0xFFEF4444), false)
 }
 
 enum class BattleMode(
@@ -211,7 +212,9 @@ data class ParticleBurstEvent(
     val id: Long,
     val suit: BreathingSuit,
     val count: Int,
-    val shake: Boolean
+    val shake: Boolean,
+    val chainLength: Int = 1,
+    val isChainExplosion: Boolean = false
 )
 
 data class GameUiState(

@@ -366,18 +366,19 @@ object TcgRoster {
         TcgCard(
             id = "yoriichi",
             name = "Yoriichi Tsugikuni",
-            faction = "Corps",
+            faction = "Sun Breathing",
             rank = "Legendary",
             category = TcgCategory.HERO,
             frameType = TcgFrameType.LEGENDARY_HOLO,
-            abilityName = "Sun Breathing",
+            abilityName = "Sun Breathing: Dragon Sun Halo Head Dance",
             abilityEffect = "defeats one demon",
-            atk = 100,
-            def = 95,
-            scene = "Sunrise",
+            atk = 150,
+            def = 100,
+            scene = "Infinity Castle bamboo moon, Sun Halo flame arc",
             sceneStyle = TcgSceneStyle.SUNRISE_LEGENDARY,
             primaryColor = Color(0xFFFDE047),
-            secondaryColor = Color(0xFFEF4444)
+            secondaryColor = Color(0xFFEF4444),
+            cardArtworkRes = R.drawable.card_art_yoriichi
         ),
 
         // ==================== VILLAINS (14) ====================

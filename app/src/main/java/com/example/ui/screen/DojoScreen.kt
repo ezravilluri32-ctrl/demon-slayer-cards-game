@@ -79,16 +79,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.game.GameUiState
@@ -159,13 +163,45 @@ fun DojoScreen(
         }
     }
 
-    // Subtle impact screen-shake
-    val shakeOffset = remember { Animatable(0f) }
+    // Multi-axis seismic impact screen-shake & camera punch scaled for Total Concentration chains
+    val haptics = LocalHapticFeedback.current
+    val shakeX = remember { Animatable(0f) }
+    val shakeY = remember { Animatable(0f) }
+    val impactScale = remember { Animatable(1f) }
     LaunchedEffect(state.burstEvent?.id) {
-        if (state.burstEvent?.shake == true) {
-            val offsets = listOf(-10f, 10f, -7f, 6f, -3f, 0f)
-            offsets.forEach { target ->
-                shakeOffset.animateTo(target, animationSpec = tween(36))
+        val event = state.burstEvent
+        if (event?.shake == true) {
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            val isChain = event.isChainExplosion
+            val baseAmp = if (isChain) (18f + event.chainLength * 6.5f).coerceAtMost(42f) else 12f
+            val xFrames = if (isChain) {
+                listOf(-1.0f, 1.0f, -0.88f, 0.84f, -0.72f, 0.65f, -0.45f, 0.35f, -0.2f, 0.1f, 0f)
+            } else {
+                listOf(-1.0f, 0.9f, -0.65f, 0.45f, -0.2f, 0f)
+            }
+            val yFrames = if (isChain) {
+                listOf(0.55f, -0.7f, 0.65f, -0.55f, 0.45f, -0.35f, 0.25f, -0.18f, 0.1f, -0.05f, 0f)
+            } else {
+                listOf(0.35f, -0.4f, 0.25f, -0.15f, 0.05f, 0f)
+            }
+            val frameDuration = if (isChain) 26 else 34
+            coroutineScope {
+                if (isChain) {
+                    launch {
+                        impactScale.animateTo(1.024f, animationSpec = tween(70))
+                        impactScale.animateTo(1f, animationSpec = tween(220))
+                    }
+                }
+                launch {
+                    xFrames.forEach { factor ->
+                        shakeX.animateTo(factor * baseAmp, animationSpec = tween(frameDuration))
+                    }
+                }
+                launch {
+                    yFrames.forEach { factor ->
+                        shakeY.animateTo(factor * baseAmp, animationSpec = tween(frameDuration))
+                    }
+                }
             }
         }
     }
@@ -181,7 +217,12 @@ fun DojoScreen(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .offset { IntOffset(shakeOffset.value.roundToInt(), 0) }
+                .graphicsLayer {
+                    translationX = shakeX.value
+                    translationY = shakeY.value
+                    scaleX = impactScale.value
+                    scaleY = impactScale.value
+                }
         ) {
             val isExpanded = maxWidth >= 820.dp
             val isCompactHeight = maxHeight < 640.dp
