@@ -1,6 +1,7 @@
 package com.example.tcg
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -24,7 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,12 +39,9 @@ import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.ParchmentText
 
 /**
- * Collectible 3:4 portrait Trading Card enforcing the exact layout:
- * - Brush-style name banner at top
- * - Faction & rank badge top-left
- * - Large dynamic action art in the centre
- * - Ability box below with move name and one-line effect
- * - ATK bottom-left, DEF bottom-right
+ * Collectible portrait Trading Card.
+ * - Pre-illustrated cards render their complete Infinity Castle card artwork uncropped.
+ * - Procedural roster cards use the uniform 3:4 Demon Slayer frame layout.
  */
 @Composable
 fun CollectibleTcgCard(
@@ -62,17 +61,45 @@ fun CollectibleTcgCard(
         TcgFrameType.DEMON_CRACKED -> CrimsonBlade
         TcgFrameType.LEGENDARY_HOLO -> NichirinGold
     }
+    val targetAspect = if (card.cardArtworkRes != null && !isCompact) 2f / 3f else 0.75f
 
     Surface(
         modifier = modifier
-            .aspectRatio(0.75f)
+            .aspectRatio(targetAspect)
             .testTag("tcg_card_${card.id}")
             .clip(outerShape)
+            .let { mod ->
+                if (card.cardArtworkRes != null) {
+                    mod.border(1.1.dp, accentBorder.copy(alpha = 0.7f), outerShape)
+                } else {
+                    mod
+                }
+            }
             .let { mod -> if (onClick != null) mod.clickable(onClick = onClick) else mod },
         shape = outerShape,
         color = frameBg,
-        shadowElevation = if (card.frameType == TcgFrameType.LEGENDARY_HOLO) 14.dp else 8.dp
+        shadowElevation = if (card.frameType == TcgFrameType.LEGENDARY_HOLO || card.cardArtworkRes != null) 14.dp else 8.dp
     ) {
+        val artworkRes = card.cardArtworkRes
+        if (artworkRes != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(frameBg),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = artworkRes),
+                    contentDescription = "${card.name} collectible card",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(outerShape)
+                )
+            }
+            return@Surface
+        }
+
         Box(modifier = Modifier.fillMaxSize()) {
             // Dynamic Action Artwork Layer
             TcgSceneArtCanvas(

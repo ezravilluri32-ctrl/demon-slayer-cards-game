@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -44,7 +45,9 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -199,6 +202,51 @@ fun BreathingCardView(
                 .padding(frameInset)
                 .clip(innerShape)
         ) {
+            val artworkRes = card.cardArtworkRes
+            if (artworkRes != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(CardInkBlack),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(id = artworkRes),
+                        contentDescription = card.title,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+
+                // Crisp UNO corner index badge (top-left) so suit & rank stay readable in hand
+                CornerIndexBadge(
+                    card = card,
+                    fontSize = cornerFontSize,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(start = 4.dp, top = 4.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(card.suit.deepColor.copy(alpha = 0.92f))
+                        .border(0.9.dp, NichirinGold.copy(alpha = 0.85f), RoundedCornerShape(6.dp))
+                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                )
+
+                // Inverted bottom-right corner index badge
+                CornerIndexBadge(
+                    card = card,
+                    fontSize = cornerFontSize,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 4.dp, bottom = 4.dp)
+                        .graphicsLayer { rotationZ = 180f }
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(card.suit.deepColor.copy(alpha = 0.92f))
+                        .border(0.9.dp, NichirinGold.copy(alpha = 0.85f), RoundedCornerShape(6.dp))
+                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                )
+                return@Box
+            }
+
             CardArtworkCanvas(card = card, modifier = Modifier.fillMaxSize())
 
             // Top-Left Classic Corner Index

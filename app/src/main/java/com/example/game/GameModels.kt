@@ -1,5 +1,6 @@
 package com.example.game
 
+import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.Color
 import com.example.ui.theme.BeastDeep
 import com.example.ui.theme.BeastMid
@@ -74,7 +75,15 @@ enum class CharacterId(
     KYOGAI("Kyogai", "Tsuzumi Demon", Color(0xFFF59E0B), Color(0xFF422006), true),
     SUSAMARU("Susamaru", "Temari Demon", Color(0xFFFB923C), Color(0xFF9A3412), true),
     YAHABA("Yahaba", "Arrow Demon", Color(0xFFA3E635), Color(0xFF3F6212), true),
-    TAMAYO("Lady Tamayo", "Blood Bewitch", Color(0xFFC084FC), Color(0xFF312E81), false)
+    TAMAYO("Lady Tamayo", "Blood Bewitch", Color(0xFFC084FC), Color(0xFF312E81), false),
+    KANAO("Kanao Tsuyuri", "Flower Breathing", Color(0xFFF9A8D4), Color(0xFF9D174D), false),
+    OBANAI("Obanai Iguro", "Serpent Breathing", Color(0xFF4ADE80), Color(0xFF1E1B4B), false),
+    MUICHIRO("Muichiro Tokito", "Mist Hashira", Color(0xFF5EEAD4), Color(0xFF0F766E), false),
+    MITSURI("Mitsuri Kanroji", "Love Breathing", Color(0xFFFB7185), Color(0xFF9D174D), false),
+    TENGEN("Tengen Uzui", "Sound Hashira", Color(0xFFF59E0B), Color(0xFFE11D48), false),
+    GENYA("Genya Shinazugawa", "Demon Slayer", Color(0xFFA855F7), Color(0xFF7F1D1D), false),
+    SANEMI("Sanemi Shinazugawa", "Wind Hashira", Color(0xFF4ADE80), Color(0xFF15803D), false),
+    GYOMEI("Gyomei Himejima", "Stone Hashira", Color(0xFFD6D3D1), Color(0xFF78716C), false)
 }
 
 enum class BattleMode(
@@ -153,7 +162,8 @@ data class GameCard(
     val title: String,
     val characterArt: CharacterId? = null,
     val villainPower: String? = null,
-    val lore: String
+    val lore: String,
+    @DrawableRes val cardArtworkRes: Int? = null
 ) {
     /** Official UNO point value scored from opponents' leftover cards when a round ends. */
     fun unoPointValue(): Int = when (type) {

@@ -84,6 +84,7 @@ import kotlinx.coroutines.delay
 
 private enum class CodexFilter(val label: String) {
     ALL("All (34)"),
+    FEATURED("Infinity Art (19)"),
     HEROES("Heroes (16)"),
     VILLAINS("Villains (14)"),
     SUPPORT("Support (4)"),
@@ -119,6 +120,7 @@ fun TcgCodexScreen(
         TcgRoster.allCards.filter { card ->
             val matchesFilter = when (selectedFilter) {
                 CodexFilter.ALL -> true
+                CodexFilter.FEATURED -> card.cardArtworkRes != null
                 CodexFilter.HEROES -> card.category == TcgCategory.HERO
                 CodexFilter.VILLAINS -> card.category == TcgCategory.VILLAIN
                 CodexFilter.SUPPORT -> card.category == TcgCategory.SUPPORT
@@ -131,7 +133,7 @@ fun TcgCodexScreen(
                 card.abilityName.lowercase().contains(q) ||
                 card.abilityEffect.lowercase().contains(q)
             matchesFilter && matchesSearch
-        }
+        }.sortedByDescending { it.cardArtworkRes != null }
     }
 
     Box(
@@ -503,6 +505,42 @@ private fun TcgClashArena(
                 effectiveHeroAtk += 20
                 notes.add("Thunderclap and Flash struck first (+20 ATK)!")
             }
+            "shinobu" -> {
+                effectiveHeroAtk += 15
+                notes.add("Dance of the Butterfly inflicted wisteria poison (+15 ATK)!")
+            }
+            "kanao" -> {
+                effectiveVillainAtk = (effectiveVillainAtk - 25).coerceAtLeast(0)
+                notes.add("Equinoctial Vermilion Eye evaded part of the blow (-25 Demon ATK)!")
+            }
+            "muichiro" -> {
+                effectiveVillainAtk = (effectiveVillainAtk - 20).coerceAtLeast(0)
+                notes.add("Obscuring Clouds mist hid Muichiro (-20 Demon ATK)!")
+            }
+            "mitsuri" -> {
+                effectiveHeroAtk += 20
+                notes.add("Love Breathing whip-blade struck twice (+20 ATK)!")
+            }
+            "nezuko" -> {
+                effectiveHeroAtk += 20
+                notes.add("Exploding Blood burned the Demon (+20 ATK)!")
+            }
+            "tengen" -> {
+                effectiveHeroAtk += 20
+                notes.add("Constant Resounding Slashes exploded (+20 ATK)!")
+            }
+            "genya" -> {
+                effectiveHeroAtk += 15
+                notes.add("Demonic Transformation copied Demon fury (+15 ATK)!")
+            }
+            "sanemi" -> {
+                effectiveHeroAtk += 25
+                notes.add("Idaten Morning Gale tore across the arena (+25 ATK)!")
+            }
+            "gyomei" -> {
+                effectiveHeroDef += 25
+                notes.add("Volcanic Rock, Rapid Conquest fortified defence (+25 DEF)!")
+            }
         }
 
         if (villain.id == "kaigaku") {
@@ -511,6 +549,18 @@ private fun TcgClashArena(
         } else if (villain.id == "akaza") {
             effectiveVillainAtk += 15
             notes.add("Compass Needle locked on (+15 ATK)!")
+        } else if (villain.id == "kokushibo") {
+            effectiveVillainAtk += 15
+            notes.add("Moon Breathing unleashed crescent slashes (+15 ATK)!")
+        } else if (villain.id == "nakime") {
+            effectiveVillainDef += 15
+            notes.add("Biwa Space Control warped the arena (+15 DEF)!")
+        } else if (villain.id == "doma") {
+            effectiveHeroAtk = (effectiveHeroAtk - 20).coerceAtLeast(0)
+            notes.add("Frozen Lotus chilled Hero breath (-20 Hero ATK)!")
+        } else if (villain.id == "muzan") {
+            effectiveVillainAtk += 20
+            notes.add("Thorned Flesh Whip lashed out (+20 ATK)!")
         }
 
         val heroScore = effectiveHeroAtk - effectiveVillainDef

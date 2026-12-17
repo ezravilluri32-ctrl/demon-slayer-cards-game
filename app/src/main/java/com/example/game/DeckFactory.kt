@@ -1,5 +1,7 @@
 package com.example.game
 
+import com.example.R
+
 object DeckFactory {
 
     private data class VillainSlot(
@@ -12,27 +14,37 @@ object DeckFactory {
     private val villainMap: Map<BreathingSuit, List<VillainSlot>> = mapOf(
         BreathingSuit.WATER to listOf(
             VillainSlot(2, "Rui • Lower 5", CharacterId.RUI, "Thread Prison: Saps 15% rival gauge"),
+            VillainSlot(3, "Muichiro • Mist", CharacterId.MUICHIRO, "Obscuring Clouds: Saps 15% rival gauge"),
             VillainSlot(4, "Gyokko • Upper 5", CharacterId.GYOKKO, "Water Prison Pot: Saps 15% rival gauge"),
             VillainSlot(5, "Douma • Upper 2", CharacterId.DOMA, "Rime Lotus: Chills 15% rival gauge"),
+            VillainSlot(6, "Shinobu • Caprice", CharacterId.SHINOBU, "Butterfly Caprice: Saps 15% rival gauge"),
             VillainSlot(9, "Giyu • 11th Form", CharacterId.GIYU, "Dead Calm: Saps 15% rival gauge")
         ),
         BreathingSuit.FLAME to listOf(
             VillainSlot(2, "Mukago • Lower 4", CharacterId.MUKAGO, "Crimson Mirage: +15% bonus gauge"),
             VillainSlot(3, "Akaza • Upper 3", CharacterId.AKAZA, "Destructive Death: +15% bonus gauge"),
             VillainSlot(4, "Susamaru", CharacterId.SUSAMARU, "Temari Barrage: +15% bonus gauge"),
+            VillainSlot(5, "Kanao • Vermilion", CharacterId.KANAO, "Flower Breathing: +15% bonus gauge"),
+            VillainSlot(6, "Mitsuri • Love Whip", CharacterId.MITSURI, "Love Breathing: +15% bonus gauge"),
+            VillainSlot(7, "Tanjiro • Sun Halo", CharacterId.TANJIRO, "Hinokami Kagura: +15% bonus gauge"),
             VillainSlot(9, "Rengoku • 9th Form", CharacterId.RENGOKU, "Purgatory Flame: +15% bonus gauge")
         ),
         BreathingSuit.THUNDER to listOf(
             VillainSlot(3, "Kyogai • Drum", CharacterId.KYOGAI, "Drumming Room: +15% bonus gauge"),
             VillainSlot(4, "Kaigaku • Upper 6", CharacterId.KAIGAKU, "Black Lightning: Scorches 15% rival gauge"),
+            VillainSlot(5, "Tengen • Musical Score", CharacterId.TENGEN, "Constant Resounding Slashes: +15% bonus gauge"),
             VillainSlot(7, "Nakime • Biwa", CharacterId.NAKIME, "Infinity Castle: +15% bonus gauge"),
             VillainSlot(8, "Zenitsu • Flaming God", CharacterId.ZENITSU, "Godspeed Strike: +15% bonus gauge")
         ),
         BreathingSuit.BEAST to listOf(
             VillainSlot(2, "Yahaba • Arrows", CharacterId.YAHABA, "Koketsu Arrow: Drains 15% rival gauge"),
+            VillainSlot(3, "Genya • Demon Eat", CharacterId.GENYA, "Demonic Transformation: Drains 15% rival gauge"),
+            VillainSlot(4, "Gyomei • Stone", CharacterId.GYOMEI, "Volcanic Rock: Drains 15% rival gauge"),
+            VillainSlot(5, "Obanai • Serpent", CharacterId.OBANAI, "Serpent Fang: Drains 15% rival gauge"),
             VillainSlot(6, "Gyutaro • Upper 6", CharacterId.GYUTARO, "Blood Sickles: Drains 15% rival gauge"),
             VillainSlot(7, "Hantengu • Upper 4", CharacterId.HANTENGU, "Emotion Clones: Drains 15% rival gauge"),
-            VillainSlot(8, "Inosuke • Fang 8", CharacterId.INOSUKE, "Explosive Rush: Drains 15% rival gauge")
+            VillainSlot(8, "Inosuke • Fang 8", CharacterId.INOSUKE, "Explosive Rush: Drains 15% rival gauge"),
+            VillainSlot(9, "Sanemi • Wind Gale", CharacterId.SANEMI, "Idaten Morning Gale: Drains 15% rival gauge")
         )
     )
 
@@ -64,6 +76,7 @@ object DeckFactory {
                         value == 7 -> "${suit.displayName} Form 7. Worth 7 pts; with 7-0 House Rule ON, lets you swap hands with any rival!"
                         else -> "${suit.displayName} Breathing, Form $value ($value UNO pts). Match suit/number or link ascending Chains."
                     }
+                    val artId = if (isSpecialCopy) vSlot!!.character else null
                     deck.add(
                         GameCard(
                             uid = "card_${uidCounter++}",
@@ -72,15 +85,17 @@ object DeckFactory {
                             numberValue = value,
                             badgeLabel = value.toString(),
                             title = title,
-                            characterArt = if (isSpecialCopy) vSlot!!.character else null,
+                            characterArt = artId,
                             villainPower = if (isSpecialCopy) vSlot!!.bdaEffect else null,
-                            lore = lore
+                            lore = lore,
+                            cardArtworkRes = artworkForCharacter(artId)
                         )
                     )
                 }
             }
 
             repeat(2) { copy ->
+                val deflectChar = if (copy == 0) CharacterId.NAKIME else null
                 deck.add(
                     GameCard(
                         uid = "card_${uidCounter++}",
@@ -88,9 +103,10 @@ object DeckFactory {
                         type = CardType.DEFLECT,
                         badgeLabel = "REV",
                         title = if (copy == 0) "Nakime Shift" else "Surface Slash",
-                        characterArt = if (copy == 0) CharacterId.NAKIME else null,
+                        characterArt = deflectChar,
                         villainPower = if (copy == 0) "Infinity Castle Reverse" else null,
-                        lore = "Reverse (20 UNO pts): Flips turn order. In 2-player duels acts as Skip; when Stacking is ON, reflects +2/+4 stacks."
+                        lore = "Reverse (20 UNO pts): Flips turn order. In 2-player duels acts as Skip; when Stacking is ON, reflects +2/+4 stacks.",
+                        cardArtworkRes = artworkForCharacter(deflectChar)
                     )
                 )
                 deck.add(
@@ -153,11 +169,13 @@ object DeckFactory {
                     title = title,
                     characterArt = character,
                     villainPower = power,
-                    lore = lore
+                    lore = lore,
+                    cardArtworkRes = artworkForCharacter(character)
                 )
             )
 
             val isNezuko = c % 2 == 0
+            val wildChar = if (isNezuko) CharacterId.NEZUKO else CharacterId.TAMAYO
             deck.add(
                 GameCard(
                     uid = "card_${uidCounter++}",
@@ -165,13 +183,14 @@ object DeckFactory {
                     type = CardType.HASHIRA,
                     badgeLabel = "WILD",
                     title = if (isNezuko) "Nezuko Blood" else "Tamayo Cleanse",
-                    characterArt = if (isNezuko) CharacterId.NEZUKO else CharacterId.TAMAYO,
+                    characterArt = wildChar,
                     villainPower = if (isNezuko) "Exploding Blood Cleanse" else "Blood Bewitchment",
                     lore = if (isNezuko) {
                         "Wild (50 UNO pts): Play on any card to choose the next Breathing Style (and cleanse draw stacks when Stacking is ON)."
                     } else {
                         "Wild (50 UNO pts): Lady Tamayo's Bewitchment shifts the Breathing Style to any element (and cleanses stacks when ON)."
-                    }
+                    },
+                    cardArtworkRes = artworkForCharacter(wildChar)
                 )
             )
         }
@@ -185,4 +204,27 @@ object DeckFactory {
         val power: String,
         val lore: String
     )
+
+    private fun artworkForCharacter(characterId: CharacterId?): Int? = when (characterId) {
+        CharacterId.KOKUSHIBO -> R.drawable.card_art_kokushibo
+        CharacterId.SHINOBU -> R.drawable.card_art_shinobu
+        CharacterId.INOSUKE -> R.drawable.card_art_inosuke
+        CharacterId.NAKIME -> R.drawable.card_art_nakime
+        CharacterId.KANAO -> R.drawable.card_art_kanao
+        CharacterId.OBANAI -> R.drawable.card_art_obanai
+        CharacterId.MUICHIRO -> R.drawable.card_art_muichiro
+        CharacterId.TANJIRO -> R.drawable.card_art_tanjiro
+        CharacterId.DOMA -> R.drawable.card_art_doma
+        CharacterId.MUZAN -> R.drawable.card_art_muzan
+        CharacterId.MITSURI -> R.drawable.card_art_mitsuri
+        CharacterId.GIYU -> R.drawable.card_art_giyu
+        CharacterId.ZENITSU -> R.drawable.card_art_zenitsu
+        CharacterId.NEZUKO -> R.drawable.card_art_nezuko
+        CharacterId.TENGEN -> R.drawable.card_art_tengen
+        CharacterId.GENYA -> R.drawable.card_art_genya
+        CharacterId.SANEMI -> R.drawable.card_art_sanemi
+        CharacterId.AKAZA -> R.drawable.card_art_akaza
+        CharacterId.GYOMEI -> R.drawable.card_art_gyomei
+        else -> null
+    }
 }

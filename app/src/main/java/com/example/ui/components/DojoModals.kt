@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -519,14 +520,34 @@ fun CardInspectorDialog(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                BreathingCardView(
-                    card = card,
-                    cardWidth = 176.dp,
-                    cardHeight = 248.dp,
-                    isPlayable = true,
-                    isSelected = false,
-                    onClick = {}
-                )
+                val artworkRes = card.cardArtworkRes
+                if (artworkRes != null) {
+                    Surface(
+                        modifier = Modifier
+                            .width(204.dp)
+                            .aspectRatio(2f / 3f),
+                        shape = RoundedCornerShape(14.dp),
+                        color = ObsidianBg,
+                        border = BorderStroke(1.2.dp, NichirinGold.copy(alpha = 0.8f)),
+                        shadowElevation = 12.dp
+                    ) {
+                        Image(
+                            painter = painterResource(id = artworkRes),
+                            contentDescription = card.title,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                } else {
+                    BreathingCardView(
+                        card = card,
+                        cardWidth = 176.dp,
+                        cardHeight = 248.dp,
+                        isPlayable = true,
+                        isSelected = false,
+                        onClick = {}
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(18.dp))
 
