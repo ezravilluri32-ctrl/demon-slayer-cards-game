@@ -1,0 +1,3000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kimetsu no Card: Total Concentration</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Inter:wght@400;600;700;800;900&family=Noto+Serif+JP:wght@700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #09090b;
+      color: #fafaf9;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    .font-title {
+      font-family: 'Cinzel Decorative', serif;
+    }
+
+    .font-jp {
+      font-family: 'Noto Serif JP', serif;
+    }
+
+    /* Ukiyo-e Seigaiha Wave & Checkered Haori Backdrop */
+    .seigaiha-bg {
+      background-color: #0c0a09;
+      background-image:
+        radial-gradient(circle at 50% 22%, rgba(220, 38, 38, 0.16), transparent 60%),
+        radial-gradient(circle at 18% 82%, rgba(16, 185, 129, 0.14), transparent 55%),
+        radial-gradient(circle at 82% 75%, rgba(147, 51, 234, 0.14), transparent 55%);
+    }
+
+    /* Custom Game Card Styling */
+    .game-card {
+      position: relative;
+      border-radius: 1rem;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .game-card.playable {
+      cursor: pointer;
+      border-color: rgba(250, 204, 21, 0.78);
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.35), 0 10px 22px rgba(0, 0, 0, 0.7);
+    }
+
+    .game-card.playable:hover {
+      transform: translateY(-14px) scale(1.06);
+      box-shadow: 0 0 26px rgba(250, 204, 21, 0.75), 0 18px 28px rgba(0, 0, 0, 0.85);
+      z-index: 20;
+    }
+
+    .game-card.selected-combo {
+      transform: translateY(-18px) scale(1.08);
+      border-color: #38bdf8;
+      box-shadow: 0 0 26px rgba(56, 189, 248, 0.95), 0 18px 28px rgba(0, 0, 0, 0.85);
+      z-index: 25;
+    }
+
+    .game-card.unplayable {
+      opacity: 0.56;
+      filter: grayscale(25%);
+    }
+
+    /* Suit Themes */
+    .suit-water {
+      background: linear-gradient(145deg, #0369a1 0%, #0284c7 45%, #0c4a6e 100%);
+    }
+    .suit-flame {
+      background: linear-gradient(145deg, #b91c1c 0%, #ef4444 45%, #7f1d1d 100%);
+    }
+    .suit-thunder {
+      background: linear-gradient(145deg, #b45309 0%, #f59e0b 45%, #78350f 100%);
+    }
+    .suit-beast {
+      background: linear-gradient(145deg, #065f46 0%, #10b981 45%, #064e3b 100%);
+    }
+    .suit-demon {
+      background: linear-gradient(145deg, #3b0764 0%, #7e22ce 45%, #18181b 100%);
+      border-color: #e879f9;
+    }
+
+    /* Arena Screen Shake & Card Impact Animations */
+    @keyframes arenaShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      20% { transform: translate(-7px, 5px) rotate(-0.6deg); }
+      40% { transform: translate(7px, -4px) rotate(0.6deg); }
+      60% { transform: translate(-5px, -3px) rotate(-0.3deg); }
+      80% { transform: translate(4px, 3px) rotate(0.3deg); }
+    }
+
+    .shake-impact {
+      animation: arenaShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    @keyframes cardSlamIn {
+      0% { transform: scale(1.65) rotate(-14deg); opacity: 0.2; filter: brightness(2); }
+      65% { transform: scale(0.94) rotate(3deg); opacity: 1; filter: brightness(1.2); }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; filter: brightness(1); }
+    }
+
+    .card-slam {
+      animation: cardSlamIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes flyingCardArc {
+      0% {
+        transform: translate(var(--start-x), var(--start-y)) scale(0.55) rotate(-25deg);
+        opacity: 0.95;
+      }
+      60% {
+        transform: translate(calc(var(--end-x) * 0.85), calc(var(--end-y) - 45px)) scale(1.12) rotate(8deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translate(var(--end-x), var(--end-y)) scale(1) rotate(0deg);
+        opacity: 0;
+      }
+    }
+
+    @keyframes drawCardDeal {
+      0% {
+        opacity: 0;
+        transform: translateY(-95px) translateX(-45px) scale(0.45) rotateY(165deg) rotateZ(-14deg);
+        filter: brightness(2.2) drop-shadow(0 0 18px rgba(250, 204, 21, 0.95));
+      }
+      55% {
+        opacity: 1;
+        transform: translateY(-16px) translateX(0) scale(1.1) rotateY(15deg) rotateZ(4deg);
+        filter: brightness(1.35) drop-shadow(0 0 22px rgba(239, 68, 68, 0.85));
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) translateX(0) scale(1) rotateY(0deg) rotateZ(0deg);
+        filter: brightness(1);
+      }
+    }
+
+    .card-draw-anim {
+      animation: drawCardDeal 0.56s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    }
+
+    @keyframes auraPulseCard {
+      0%, 100% { filter: drop-shadow(0 0 6px rgba(232, 121, 249, 0.45)); }
+      50% { filter: drop-shadow(0 0 14px rgba(239, 68, 68, 0.85)); }
+    }
+
+    .villain-card-aura {
+      animation: auraPulseCard 2.2s infinite ease-in-out;
+    }
+
+    .flying-card-ghost {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 60;
+      animation: flyingCardArc 0.46s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Nichirin Gauge Animation */
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 12px rgba(239, 68, 68, 0.7), 0 0 24px rgba(245, 158, 11, 0.5); }
+      50% { box-shadow: 0 0 22px rgba(239, 68, 68, 1), 0 0 40px rgba(245, 158, 11, 0.9); }
+    }
+
+    .hinokami-ready {
+      animation: pulseGlow 1.5s infinite;
+    }
+
+    /* Slash Effect Overlay */
+    @keyframes slashSweep {
+      0% { transform: translateX(-110%) skewX(-18deg); opacity: 0; }
+      22% { transform: translateX(0%) skewX(-18deg); opacity: 1; }
+      78% { transform: translateX(4%) skewX(-18deg); opacity: 1; }
+      100% { transform: translateX(115%) skewX(-18deg); opacity: 0; }
+    }
+
+    .slash-banner {
+      animation: slashSweep 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Scrollbar styling for hand */
+    .hand-scroll::-webkit-scrollbar {
+      height: 6px;
+    }
+    .hand-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 999px;
+    }
+    .hand-scroll::-webkit-scrollbar-thumb {
+      background: rgba(250, 204, 21, 0.45);
+      border-radius: 999px;
+    }
+
+    /* Floating battle log toast */
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translateY(10px) scale(0.95); }
+      15% { opacity: 1; transform: translateY(0) scale(1); }
+      85% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-10px) scale(0.95); }
+    }
+
+    .toast-anim {
+      animation: floatUp 2.6s ease forwards;
+    }
+  </style>
+</head>
+<body class="seigaiha-bg flex flex-col justify-between min-h-screen relative">
+
+  <!-- Full-Screen Procedural Night Forest & Wisteria Dojo Backdrop Canvas -->
+  <canvas id="bg-canvas" class="fixed inset-0 pointer-events-none z-0"></canvas>
+
+  <!-- Full-Screen Particle, Lightning, Wave & Katana Slash Canvas -->
+  <canvas id="fx-canvas" class="fixed inset-0 pointer-events-none z-40"></canvas>
+
+  <!-- Slash Technique Cut-In Banner with Character Portrait -->
+  <div id="technique-cutin" class="fixed inset-0 pointer-events-none z-50 flex items-center justify-center hidden">
+    <div id="cutin-bar" class="w-full py-4 sm:py-5 bg-gradient-to-r from-transparent via-red-700/95 to-transparent border-y-2 border-amber-300 shadow-2xl flex items-center justify-center gap-4 px-6">
+      <img id="cutin-portrait" src="" alt="Slayer Portrait" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border-2 border-amber-200 shadow-xl object-cover bg-stone-950 shrink-0" />
+      <div class="text-left sm:text-center">
+        <div id="cutin-jp" class="font-jp text-xs sm:text-sm tracking-[0.35em] text-amber-200 uppercase font-bold">水の呼吸 • 壱ノ型</div>
+        <div id="cutin-en" class="font-title text-xl sm:text-4xl font-black text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] mt-1">WATER SURFACE SLASH!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header Bar -->
+  <header class="w-full px-3 sm:px-6 py-2.5 bg-black/70 backdrop-blur-md border-b border-amber-500/25 flex flex-wrap items-center justify-between gap-2 z-30">
+    <div class="flex items-center gap-2.5">
+      <!-- Hanafuda Earring Mini Emblem -->
+      <div class="w-9 h-11 rounded-md bg-gradient-to-b from-red-600 via-amber-100 to-stone-900 border border-amber-300 flex flex-col items-center justify-between p-1 shadow-md">
+        <div class="w-3.5 h-3.5 rounded-full bg-red-600 shadow-inner"></div>
+        <div class="w-full h-2 bg-stone-900 rounded-xs"></div>
+      </div>
+      <div>
+        <h1 class="font-title text-base sm:text-xl font-black tracking-wider bg-gradient-to-r from-amber-200 via-amber-400 to-red-400 bg-clip-text text-transparent">
+          KIMETSU NO CARD
+        </h1>
+        <p class="text-[11px] text-stone-400 font-jp tracking-widest">全集中 • TOTAL CONCENTRATION EDITION</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <button onclick="openLobbyModal()" class="px-2.5 sm:px-3 py-2 rounded-xl bg-emerald-950/90 hover:bg-emerald-900 border border-emerald-400/60 text-emerald-200 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 transition cursor-pointer shadow">
+        <span>👥</span>
+        <span>Play w/ Friends</span>
+      </button>
+      <button id="btn-inspect-mode" onclick="toggleInspectMode()" class="px-2.5 sm:px-3 py-2 rounded-xl bg-indigo-950/90 hover:bg-indigo-900 border border-indigo-400/50 text-indigo-200 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition cursor-pointer shadow">
+        <span>🔍</span>
+        <span class="hidden md:inline">Art Zoom:</span>
+        <span id="inspect-status">OFF</span>
+      </button>
+      <button id="btn-sound" onclick="toggleSound()" class="px-2.5 sm:px-3 py-2 rounded-xl bg-stone-800/90 hover:bg-stone-700 border border-stone-600 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition cursor-pointer">
+        <span id="sound-icon">🔊</span>
+        <span class="hidden sm:inline">SFX</span>
+      </button>
+      <button onclick="openRulesModal()" class="px-2.5 sm:px-3 py-2 rounded-xl bg-amber-950/80 hover:bg-amber-900 border border-amber-500/50 text-amber-200 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition cursor-pointer shadow">
+        <span>📜</span>
+        <span class="hidden sm:inline">Scroll of Rules</span>
+      </button>
+      <button onclick="openSetupModal()" class="px-2.5 sm:px-3 py-2 rounded-xl bg-red-950/80 hover:bg-red-900 border border-red-500/50 text-red-200 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition cursor-pointer shadow">
+        <span>⚔️</span>
+        <span class="hidden sm:inline">New Battle</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Arena -->
+  <main id="arena" class="flex-1 flex flex-col justify-between max-w-6xl w-full mx-auto px-2 sm:px-6 py-2 sm:py-3 z-10">
+
+    <!-- Opponents Row -->
+    <section id="opponents-container" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full">
+      <!-- Opponent cards populated dynamically -->
+    </section>
+
+    <!-- Center Dojo Table: Draw Deck, Discard Pile, Active Breathing Style & Turn Ring -->
+    <section class="my-auto py-2 flex flex-col items-center justify-center relative">
+
+      <!-- Turn Direction & Stack Indicator -->
+      <div class="flex flex-wrap items-center justify-center gap-2 mb-2.5">
+        <span id="room-badge" class="hidden px-3 py-1 rounded-full bg-emerald-950/90 border border-emerald-400/60 text-emerald-200 text-xs font-extrabold tracking-wider">
+          🏯 Room: ------
+        </span>
+        <span id="turn-indicator" class="px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/60 text-amber-200 text-xs sm:text-sm font-extrabold tracking-wide shadow">
+          Your Turn • Tanjiro Kamado
+        </span>
+        <span id="direction-badge" class="px-3 py-1 rounded-full bg-stone-900/90 border border-stone-700 text-stone-300 text-xs font-bold">
+          ↻ Clockwise Flow
+        </span>
+        <span id="stack-badge" class="hidden px-3 py-1 rounded-full bg-red-600/90 border border-red-300 text-white text-xs font-black animate-bounce shadow-lg">
+          🔥 +2 DRAW STACK!
+        </span>
+      </div>
+
+      <!-- Center Table Ring -->
+      <div id="table-ring" class="relative flex items-center justify-center gap-5 sm:gap-10 px-6 sm:px-12 py-4 sm:py-6 rounded-3xl bg-stone-950/80 border-2 border-stone-700/80 shadow-[0_0_50px_rgba(0,0,0,0.85)] backdrop-blur-md">
+        <!-- Active Breathing Element Aura Badge -->
+        <div id="active-suit-badge" class="absolute -top-3.5 px-3.5 py-0.5 rounded-full text-xs font-extrabold uppercase tracking-widest border shadow-md bg-sky-950 border-sky-400 text-sky-200">
+          🌊 Water Breathing
+        </div>
+
+        <!-- Draw Pile (Nichirin Corps Supply) -->
+        <div class="flex flex-col items-center gap-1.5">
+          <button id="draw-pile-btn" onclick="handleHumanDraw()" class="group relative w-24 h-36 sm:w-28 sm:h-40 rounded-2xl bg-gradient-to-br from-stone-900 via-red-950 to-stone-950 border-2 border-amber-400/80 shadow-xl flex flex-col items-center justify-center transition transform hover:scale-105 active:scale-95 cursor-pointer overflow-hidden">
+            <img id="deck-back-art" src="" alt="Nichirin Deck" class="absolute inset-0 w-full h-full object-cover opacity-55 group-hover:scale-110 transition duration-300" />
+            <div class="relative z-10 w-12 h-12 rounded-full border-2 border-amber-300 flex items-center justify-center bg-black/70 group-hover:rotate-12 transition shadow-lg">
+              <span class="font-jp text-xl font-black text-amber-300">滅</span>
+            </div>
+            <span class="relative z-10 mt-2 text-[11px] font-extrabold tracking-wider uppercase text-amber-200 drop-shadow">Draw Card</span>
+            <span id="deck-count" class="relative z-10 text-[10px] text-stone-200 font-semibold mt-0.5 bg-black/60 px-2 py-0.5 rounded-full">64 left</span>
+          </button>
+          <span class="text-[11px] font-semibold text-stone-400">Corps Supply</span>
+        </div>
+
+        <!-- Discard Pile -->
+        <div class="flex flex-col items-center gap-1.5">
+          <div id="discard-slot" onclick="inspectTopCard()" title="Click to inspect full artwork" class="relative w-24 h-36 sm:w-28 sm:h-40 flex items-center justify-center cursor-pointer">
+            <!-- Top played card rendered here -->
+          </div>
+          <span class="text-[11px] font-semibold text-stone-400">Active Form (Tap to Zoom)</span>
+        </div>
+      </div>
+
+      <!-- Battle Feed / Recent Action Toast -->
+      <div id="battle-log" class="mt-2 h-6 flex items-center justify-center text-xs sm:text-sm font-semibold text-amber-200/90 text-center px-4">
+        Welcome, Demon Slayer! Match Breathing Style, Rank, or chain ascending numbers!
+      </div>
+    </section>
+
+    <!-- Player Control Deck & Hand -->
+    <section class="w-full bg-stone-950/85 border border-stone-800 rounded-2xl p-2.5 sm:p-4 shadow-2xl backdrop-blur-md">
+      <!-- Top Row: Human Portrait + Nichirin Total Concentration Gauge + Action Buttons -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2 border-b border-stone-800/90">
+        <!-- Player Portrait & Total Concentration Gauge -->
+        <div class="flex items-center gap-2.5 flex-1 min-w-[220px] max-w-md">
+          <img id="human-portrait" src="" alt="Tanjiro Kamado" class="w-11 h-11 rounded-xl border-2 border-emerald-400/80 object-cover bg-stone-900 shadow-md shrink-0" />
+          <div class="flex-1">
+            <div class="flex items-center justify-between text-xs font-bold mb-1">
+              <span class="text-amber-300 flex items-center gap-1">
+                <span>🔥</span> Total Concentration Gauge
+              </span>
+              <span id="gauge-pct" class="text-amber-200">0%</span>
+            </div>
+            <div class="w-full h-3 bg-stone-900 rounded-full overflow-hidden border border-stone-700 p-0.5">
+              <div id="gauge-bar" class="h-full rounded-full bg-gradient-to-r from-sky-500 via-amber-400 to-red-500 transition-all duration-500" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tactical Action Buttons -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <!-- Sun Breathing Ultimate (100% Gauge) -->
+          <button id="btn-sun-breathing" onclick="triggerSunBreathing()" disabled class="px-3 py-2 rounded-xl bg-gradient-to-r from-red-600 via-orange-500 to-amber-500 text-white font-black text-xs sm:text-sm tracking-wide shadow-lg disabled:opacity-40 disabled:cursor-not-allowed transition transform active:scale-95 cursor-pointer">
+            ☀️ Hinokami Kagura (100%)
+          </button>
+
+          <!-- Chain Combo Toggle -->
+          <button id="btn-chain-mode" onclick="toggleChainMode()" class="px-3 py-2 rounded-xl bg-sky-950/90 hover:bg-sky-900 border border-sky-400/60 text-sky-200 font-bold text-xs sm:text-sm transition cursor-pointer">
+            ⛓️ Chain Mode: OFF
+          </button>
+
+          <!-- Execute Selected Chain -->
+          <button id="btn-exec-chain" onclick="executeSelectedChain()" class="hidden px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm shadow-lg animate-pulse cursor-pointer">
+            ⚔️ Unleash Chain (0)
+          </button>
+
+          <!-- Declare Hinokami (UNO Call equivalent) -->
+          <button id="btn-hinokami-call" onclick="callHinokami()" class="hidden px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-black text-xs sm:text-sm shadow-lg cursor-pointer">
+            🗡️ Call HINOKAMI!
+          </button>
+        </div>
+      </div>
+
+      <!-- Player Hand Cards -->
+      <div id="player-hand" class="hand-scroll flex items-center gap-2.5 sm:gap-3.5 overflow-x-auto pt-4 pb-2 px-2 min-h-[168px]">
+        <!-- Cards rendered dynamically -->
+      </div>
+    </section>
+  </main>
+
+  <!-- Suit Selector Modal (For Wild / Hashira / Moon Breathing Cards) -->
+  <div id="suit-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-stone-900 border-2 border-amber-400/70 rounded-3xl max-w-md w-full p-6 text-center shadow-2xl">
+      <h2 class="font-title text-xl sm:text-2xl font-black text-amber-300 mb-1">Choose Breathing Style</h2>
+      <p class="text-xs sm:text-sm text-stone-300 mb-5">Channel your Nichirin blade into a new elemental form:</p>
+      <div class="grid grid-cols-2 gap-3">
+        <button onclick="selectWildSuit('water')" class="p-3 rounded-2xl suit-water border-2 border-sky-300 font-extrabold text-white flex flex-col items-center gap-1.5 hover:scale-105 transition cursor-pointer shadow-lg">
+          <img id="suit-preview-water" src="" alt="Water" class="w-14 h-14 rounded-xl object-cover border border-sky-200/70" />
+          <span>🌊 Water Breathing</span>
+        </button>
+        <button onclick="selectWildSuit('flame')" class="p-3 rounded-2xl suit-flame border-2 border-red-300 font-extrabold text-white flex flex-col items-center gap-1.5 hover:scale-105 transition cursor-pointer shadow-lg">
+          <img id="suit-preview-flame" src="" alt="Flame" class="w-14 h-14 rounded-xl object-cover border border-red-200/70" />
+          <span>🔥 Flame Breathing</span>
+        </button>
+        <button onclick="selectWildSuit('thunder')" class="p-3 rounded-2xl suit-thunder border-2 border-amber-200 font-extrabold text-white flex flex-col items-center gap-1.5 hover:scale-105 transition cursor-pointer shadow-lg">
+          <img id="suit-preview-thunder" src="" alt="Thunder" class="w-14 h-14 rounded-xl object-cover border border-amber-200/70" />
+          <span>⚡ Thunder Breathing</span>
+        </button>
+        <button onclick="selectWildSuit('beast')" class="p-3 rounded-2xl suit-beast border-2 border-emerald-200 font-extrabold text-white flex flex-col items-center gap-1.5 hover:scale-105 transition cursor-pointer shadow-lg">
+          <img id="suit-preview-beast" src="" alt="Beast" class="w-14 h-14 rounded-xl object-cover border border-emerald-200/70" />
+          <span>🐗 Beast Breathing</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card Artwork & Lore Zoom Inspector Modal -->
+  <div id="inspector-modal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 hidden items-center justify-center p-4" onclick="closeInspectorModal()">
+    <div class="bg-stone-900 border-2 border-amber-400 rounded-3xl max-w-sm w-full p-5 text-center shadow-[0_0_50px_rgba(250,204,21,0.35)]" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-3">
+        <span id="insp-jp" class="font-jp text-xs font-bold tracking-widest text-amber-400">水の呼吸</span>
+        <button onclick="closeInspectorModal()" class="w-8 h-8 rounded-full bg-stone-800 hover:bg-stone-700 text-stone-300 font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="mx-auto w-52 h-72 rounded-2xl overflow-hidden border-2 border-amber-300 shadow-2xl relative">
+        <img id="insp-art" src="" alt="Full Card Art" class="w-full h-full object-cover" />
+        <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/70 to-transparent p-3 text-left">
+          <div id="insp-title" class="font-title text-lg font-black text-white">Water Form 1</div>
+          <div id="insp-sub" class="text-xs font-bold text-amber-300">Water Surface Slash</div>
+        </div>
+      </div>
+      <p id="insp-lore" class="mt-4 text-xs sm:text-sm text-stone-300 leading-relaxed bg-stone-950/90 p-3 rounded-xl border border-stone-800">
+        Fluid katana strike mimicking the momentum of crashing ocean waves.
+      </p>
+      <button onclick="closeInspectorModal()" class="mt-4 w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-black text-xs sm:text-sm cursor-pointer transition">
+        Close Scroll
+      </button>
+    </div>
+  </div>
+
+  <!-- Scroll of Rules Modal -->
+  <div id="rules-modal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 hidden items-center justify-center p-3 sm:p-6">
+    <div class="bg-stone-900 border-2 border-amber-500/60 rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-5 sm:p-7 shadow-2xl text-stone-100">
+      <div class="flex items-center justify-between border-b border-stone-700 pb-3 mb-4">
+        <div>
+          <h2 class="font-title text-xl sm:text-2xl font-black text-amber-300">📜 Scroll of Nichirin Rules</h2>
+          <p class="text-xs text-stone-400">Master Total Concentration Breathing to defeat Upper Rank Demons</p>
+        </div>
+        <button onclick="closeRulesModal()" class="w-9 h-9 rounded-full bg-stone-800 hover:bg-stone-700 text-stone-300 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <div class="space-y-4 text-xs sm:text-sm text-stone-200 leading-relaxed">
+        <div class="p-3.5 rounded-2xl bg-stone-950/90 border border-stone-800">
+          <h3 class="font-extrabold text-amber-300 text-sm sm:text-base mb-1">1. Four Breathing Styles & Victory Goal</h3>
+          <p>Empty your hand before the Upper Moons or rival Slayers! Match the active card's <b>Breathing Style</b> (Water, Flame, Thunder, Beast), <b>Rank/Symbol</b>, or unleash a <b>Breathing Form Chain</b>. Toggle <b>Art Zoom</b> in the top bar anytime to inspect any card's Ukiyo-e illustration and lore!</p>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-stone-950/90 border border-amber-500/30">
+          <h3 class="font-extrabold text-amber-300 text-sm sm:text-base mb-1">2. Total Concentration Chains (Combo Mechanic!)</h3>
+          <p>Toggle <b>Chain Mode: ON</b> to select multiple numbered cards of the <b>SAME Breathing Style in ascending order</b> (e.g., <i>Water 2 → Water 3 → Water 4</i>) and play them all in one devastating strike! Each chained card grants <b>+20% Nichirin Gauge</b>.</p>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-stone-950/90 border border-stone-800">
+          <h3 class="font-extrabold text-sky-300 text-sm sm:text-base mb-1.5">3. Special Technique & Blood Demon Cards</h3>
+          <ul class="space-y-2">
+            <li><b class="text-sky-400">🌊 Water Surface Slash (Deflect):</b> Reverses turn order AND reflects any active +2/+4 Draw Stack back to the sender!</li>
+            <li><b class="text-amber-400">⚡ Thunderclap & Flash (Blitz):</b> Skips the next player AND grants you an immediate bonus turn!</li>
+            <li><b class="text-red-400">🔥 Flame Tiger (+2 Burn):</b> Forces the next player to draw 2 cards unless they stack another Flame Tiger or deflect with Water Surface Slash.</li>
+            <li><b class="text-purple-400">🌙 Moon Breathing (+4 BDA):</b> Wild card! Pick any Breathing Style, force the next player to draw 4 cards, and drain 40% of their Nichirin Gauge.</li>
+            <li><b class="text-pink-400">🦋 Hashira Assist (Wild Cleanse):</b> Wild card! Pick any Breathing Style and neutralize any active penalty stack against you.</li>
+          </ul>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-gradient-to-r from-red-950/80 to-amber-950/80 border border-amber-400/50">
+          <h3 class="font-extrabold text-amber-200 text-sm sm:text-base mb-1">4. Hinokami Kagura (Sun Breathing Ultimate) & Final Call</h3>
+          <p>Playing cards fills your <b>Total Concentration Gauge</b>. At <b>100%</b>, click <b>Hinokami Kagura</b> to immediately burn up to 2 cards from your hand and force all opponents to draw 1 card! Don't forget to click <b>Call HINOKAMI!</b> when down to 1 card, or you draw 2 penalty cards!</p>
+        </div>
+      </div>
+
+      <button onclick="closeRulesModal()" class="mt-5 w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-red-600 text-white font-black text-sm tracking-wide shadow-lg hover:brightness-110 transition cursor-pointer">
+        Enter the Demon Slayer Corps
+      </button>
+    </div>
+  </div>
+
+  <!-- New Battle Setup Modal -->
+  <div id="setup-modal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 hidden items-center justify-center p-4">
+    <div class="bg-stone-900 border-2 border-red-500/60 rounded-3xl max-w-md w-full p-6 text-center shadow-2xl">
+      <h2 class="font-title text-2xl font-black text-amber-300 mb-1">Final Selection</h2>
+      <p class="text-xs sm:text-sm text-stone-300 mb-5">Choose your battle format against Slayers & Upper Moons:</p>
+
+      <div class="grid grid-cols-3 gap-3 mb-5">
+        <button onclick="startNewGame(1)" class="p-3 rounded-2xl bg-stone-800 hover:bg-red-900/60 border border-stone-600 hover:border-amber-400 transition cursor-pointer flex flex-col items-center">
+          <img id="setup-art-kokushibo" src="" alt="Kokushibo" class="w-12 h-12 rounded-xl object-cover border border-purple-400 mb-1.5" />
+          <div class="text-base font-black text-amber-300">1v1</div>
+          <div class="text-[10px] text-stone-300">vs Kokushibo</div>
+        </button>
+        <button onclick="startNewGame(2)" class="p-3 rounded-2xl bg-stone-800 hover:bg-red-900/60 border border-stone-600 hover:border-amber-400 transition cursor-pointer flex flex-col items-center">
+          <img id="setup-art-zenitsu" src="" alt="Zenitsu" class="w-12 h-12 rounded-xl object-cover border border-amber-400 mb-1.5" />
+          <div class="text-base font-black text-amber-300">3-Way</div>
+          <div class="text-[10px] text-stone-300">Zenitsu & Rengoku</div>
+        </button>
+        <button onclick="startNewGame(3)" class="p-3 rounded-2xl bg-amber-950/60 hover:bg-red-900/70 border-2 border-amber-400 transition cursor-pointer flex flex-col items-center">
+          <img id="setup-art-inosuke" src="" alt="Inosuke" class="w-12 h-12 rounded-xl object-cover border border-emerald-400 mb-1.5" />
+          <div class="text-base font-black text-amber-300">4-Way</div>
+          <div class="text-[10px] text-stone-300">Full Slayer Corps</div>
+        </button>
+      </div>
+
+      <button onclick="closeSetupModal()" class="text-xs text-stone-400 hover:text-white underline cursor-pointer">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Victory / Defeat Modal -->
+  <div id="victory-modal" class="fixed inset-0 bg-black/90 backdrop-blur-md z-50 hidden items-center justify-center p-4">
+    <div class="bg-stone-900 border-2 border-amber-400 rounded-3xl max-w-md w-full p-7 text-center shadow-[0_0_60px_rgba(250,204,21,0.4)]">
+      <div id="victory-emblem" class="text-5xl mb-3">☀️</div>
+      <h2 id="victory-title" class="font-title text-2xl sm:text-3xl font-black text-amber-300 mb-2">DEMON SLAIN!</h2>
+      <p id="victory-subtitle" class="text-sm text-stone-300 mb-5">Your Total Concentration Breathing overwhelmed every rival!</p>
+      <div id="victory-stats" class="p-3 rounded-2xl bg-stone-950 border border-stone-800 text-xs text-stone-300 mb-6">
+        Combos Unleashed: 0 • Sun Breathings: 0
+      </div>
+      <button onclick="startNewGame(gameState.aiCount)" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-red-600 text-white font-black text-sm tracking-wider uppercase shadow-xl hover:brightness-110 transition cursor-pointer">
+        ⚔️ Fight Next Battle
+      </button>
+    </div>
+  </div>
+
+  <!-- Multiplayer Co-Op Lobby Modal ("Play w/ Friends") -->
+  <div id="lobby-modal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 hidden items-center justify-center p-3 sm:p-5">
+    <div class="bg-stone-900 border-2 border-emerald-400/70 rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-[0_0_50px_rgba(16,185,129,0.25)] text-stone-100">
+      <div class="flex items-center justify-between border-b border-stone-700 pb-3 mb-4">
+        <div>
+          <h2 class="font-title text-xl sm:text-2xl font-black text-emerald-300">👥 Slayer Corps Co-Op</h2>
+          <p class="text-xs text-stone-400">Create a Dojo Room or join a friend's 6-character code</p>
+        </div>
+        <button onclick="closeLobbyModal()" class="w-9 h-9 rounded-full bg-stone-800 hover:bg-stone-700 text-stone-300 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <!-- Player Identity & Slayer Avatar Picker -->
+      <div id="lobby-setup-section" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-amber-300 mb-1">Your Slayer Name</label>
+          <input id="mp-player-name" type="text" maxlength="18" value="Tanjiro" placeholder="Enter your Slayer name..." class="w-full px-3.5 py-2.5 rounded-xl bg-stone-950 border border-stone-700 focus:border-amber-400 outline-none text-sm font-bold text-white" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-amber-300 mb-1.5">Choose Your Demon Slayer Character</label>
+          <div id="mp-avatar-grid" class="grid grid-cols-4 gap-2">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+          <!-- Host Room -->
+          <div class="p-3.5 rounded-2xl bg-stone-950/90 border border-amber-500/40 flex flex-col justify-between">
+            <div>
+              <div class="text-sm font-black text-amber-300 mb-1">🏯 Host a Dojo</div>
+              <p class="text-[11px] text-stone-400 mb-3">Create a private room (2–4 players) and share the code with friends.</p>
+            </div>
+            <button onclick="createMultiplayerRoom()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-red-600 text-white font-black text-xs uppercase tracking-wider shadow hover:brightness-110 transition cursor-pointer">
+              + Create Room
+            </button>
+          </div>
+
+          <!-- Join Room -->
+          <div class="p-3.5 rounded-2xl bg-stone-950/90 border border-emerald-500/40 flex flex-col justify-between">
+            <div>
+              <div class="text-sm font-black text-emerald-300 mb-1">🗡️ Join Friend's Dojo</div>
+              <input id="mp-join-code" type="text" maxlength="6" placeholder="ENTER 6-CHAR CODE" class="w-full px-3 py-2 rounded-xl bg-stone-900 border border-stone-700 focus:border-emerald-400 outline-none text-center font-mono text-sm font-black uppercase tracking-widest text-emerald-200 mb-2" />
+            </div>
+            <button onclick="joinMultiplayerRoom()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs uppercase tracking-wider shadow transition cursor-pointer">
+              Join Battle
+            </button>
+          </div>
+        </div>
+
+        <div class="text-[10px] text-stone-400 bg-stone-950/80 px-3 py-2 rounded-xl border border-stone-800 break-all">
+          <span class="font-bold text-stone-300">Your Slayer ID:</span> <span id="mp-user-id-display">Connecting to Corps Network...</span>
+        </div>
+      </div>
+
+      <!-- Active Waiting Room Lobby -->
+      <div id="lobby-waiting-section" class="hidden space-y-4">
+        <div class="p-4 rounded-2xl bg-gradient-to-r from-emerald-950/80 to-stone-950 border border-emerald-400/50 text-center">
+          <div class="text-xs font-bold text-emerald-300 uppercase tracking-widest">Share This Room Code With Friends</div>
+          <div class="flex items-center justify-center gap-2 mt-1.5">
+            <span id="lobby-room-code" class="font-mono text-3xl font-black tracking-[0.25em] text-white">------</span>
+            <button onclick="copyRoomCode()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer transition">
+              📋 Copy
+            </button>
+          </div>
+          <p id="lobby-copy-feedback" class="text-[11px] text-emerald-300 mt-1 h-4"></p>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between text-xs font-bold text-stone-300 mb-2">
+            <span>Slayers in Dojo (<span id="lobby-player-count">1</span>/4)</span>
+            <span class="text-amber-300 animate-pulse">● Live Sync Active</span>
+          </div>
+          <div id="lobby-players-list" class="space-y-2">
+            <!-- Joined players rendered here -->
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 pt-2">
+          <button id="btn-start-mp-match" onclick="startMultiplayerMatch()" class="flex-1 py-3 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-red-600 text-white font-black text-sm uppercase tracking-wider shadow-lg hover:brightness-110 transition cursor-pointer">
+            ⚔️ Start Battle Now!
+          </button>
+          <button onclick="leaveMultiplayerRoom()" class="px-4 py-3 rounded-2xl bg-stone-800 hover:bg-red-950 border border-stone-700 text-stone-300 font-bold text-xs cursor-pointer">
+            Leave
+          </button>
+        </div>
+      </div>
+
+      <p id="lobby-status-msg" class="mt-3 text-center text-xs font-bold text-amber-300 min-h-[18px]"></p>
+    </div>
+  </div>
+
+  <!-- Firebase Realtime Multiplayer Bridge -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'kimetsu-no-card-default';
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let roomUnsubscribe = null;
+
+    window.mpBridge = {
+      ready: false,
+      userId: null,
+      roomCode: null,
+      isHost: false,
+      selectedAvatar: 'tanjiro',
+      lastAppliedEventId: null
+    };
+
+    async function initMultiplayerCloud() {
+      try {
+        if (typeof __firebase_config === 'undefined') return;
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        currentUser = auth.currentUser;
+        if (currentUser) {
+          window.mpBridge.ready = true;
+          window.mpBridge.userId = currentUser.uid;
+          const uidDisplay = document.getElementById('mp-user-id-display');
+          if (uidDisplay) uidDisplay.textContent = currentUser.uid;
+        }
+      } catch (err) {
+        console.warn('Multiplayer network unavailable:', err);
+        const uidDisplay = document.getElementById('mp-user-id-display');
+        if (uidDisplay) uidDisplay.textContent = 'Offline / Local Solo Mode';
+      }
+    }
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    window.createMultiplayerRoom = async function () {
+      if (!window.mpBridge.ready || !currentUser) {
+        window.setLobbyMsg('⚠️ Connecting to Slayer Network, try again in a second...');
+        return;
+      }
+      const nameInput = document.getElementById('mp-player-name');
+      const playerName = (nameInput?.value || 'Tanjiro').trim() || 'Tanjiro';
+      const code = generateRoomCode();
+      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'kimetsu_rooms', code);
+
+      const initialRoom = {
+        roomCode: code,
+        hostId: currentUser.uid,
+        status: 'lobby',
+        updatedAt: Date.now(),
+        players: [
+          {
+            uid: currentUser.uid,
+            name: playerName,
+            portraitKey: window.mpBridge.selectedAvatar || 'tanjiro',
+            hand: [],
+            gauge: 0,
+            calledHinokami: false,
+            isHuman: true,
+            border: 'border-emerald-400/70'
+          }
+        ],
+        gameData: null
+      };
+
+      try {
+        await setDoc(roomRef, initialRoom);
+        window.mpBridge.roomCode = code;
+        window.mpBridge.isHost = true;
+        subscribeToRoom(code);
+        window.setLobbyMsg('');
+      } catch (e) {
+        console.error(e);
+        window.setLobbyMsg('❌ Failed to create room. Please retry.');
+      }
+    };
+
+    window.joinMultiplayerRoom = async function () {
+      if (!window.mpBridge.ready || !currentUser) {
+        window.setLobbyMsg('⚠️ Connecting to Slayer Network, try again in a second...');
+        return;
+      }
+      const codeInput = document.getElementById('mp-join-code');
+      const code = (codeInput?.value || '').trim().toUpperCase();
+      if (code.length < 4) {
+        window.setLobbyMsg('⚠️ Enter a valid 6-character Room Code.');
+        return;
+      }
+
+      const nameInput = document.getElementById('mp-player-name');
+      const playerName = (nameInput?.value || 'Zenitsu').trim() || 'Zenitsu';
+      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'kimetsu_rooms', code);
+
+      try {
+        const snap = await getDoc(roomRef);
+        if (!snap.exists()) {
+          window.setLobbyMsg('❌ Room not found! Check the code and try again.');
+          return;
+        }
+        const data = snap.data();
+        if (data.status !== 'lobby') {
+          window.setLobbyMsg('⚔️ That battle is already underway!');
+          return;
+        }
+        const existingPlayers = data.players || [];
+        if (existingPlayers.length >= 4 && !existingPlayers.some(p => p.uid === currentUser.uid)) {
+          window.setLobbyMsg('🏯 That Dojo is full (4/4 Slayers)!');
+          return;
+        }
+
+        const borders = ['border-emerald-400/70', 'border-amber-400/70', 'border-sky-400/70', 'border-purple-400/70'];
+        const updatedPlayers = existingPlayers.filter(p => p.uid !== currentUser.uid);
+        updatedPlayers.push({
+          uid: currentUser.uid,
+          name: playerName,
+          portraitKey: window.mpBridge.selectedAvatar || 'zenitsu',
+          hand: [],
+          gauge: 0,
+          calledHinokami: false,
+          isHuman: true,
+          border: borders[updatedPlayers.length % borders.length]
+        });
+
+        await updateDoc(roomRef, { players: updatedPlayers, updatedAt: Date.now() });
+        window.mpBridge.roomCode = code;
+        window.mpBridge.isHost = data.hostId === currentUser.uid;
+        subscribeToRoom(code);
+        window.setLobbyMsg('');
+      } catch (e) {
+        console.error(e);
+        window.setLobbyMsg('❌ Error joining room.');
+      }
+    };
+
+    function subscribeToRoom(code) {
+      if (roomUnsubscribe) roomUnsubscribe();
+      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'kimetsu_rooms', code);
+
+      roomUnsubscribe = onSnapshot(
+        roomRef,
+        (snap) => {
+          if (!snap.exists()) return;
+          const room = snap.data();
+          window.mpBridge.isHost = room.hostId === currentUser?.uid;
+
+          if (room.status === 'lobby') {
+            window.renderLobbyRoom(room);
+          } else if (room.status === 'playing' && room.gameData) {
+            window.closeLobbyModal();
+            window.applyRemoteGameState(room);
+          }
+        },
+        (err) => {
+          console.error('Room listener error:', err);
+        }
+      );
+    }
+
+    window.startMultiplayerMatch = async function () {
+      if (!window.mpBridge.roomCode || !window.mpBridge.isHost) return;
+      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'kimetsu_rooms', window.mpBridge.roomCode);
+      const snap = await getDoc(roomRef);
+      if (!snap.exists()) return;
+      const room = snap.data();
+      if ((room.players || []).length < 2) {
+        window.setLobbyMsg('⚠️ Need at least 2 Slayers in the room to start!');
+        return;
+      }
+      window.initializeMultiplayerBattle(room);
+    };
+
+    window.pushMultiplayerState = async function (payload) {
+      if (!window.mpBridge.roomCode || !db) return;
+      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'kimetsu_rooms', window.mpBridge.roomCode);
+      try {
+        await updateDoc(roomRef, {
+          ...payload,
+          updatedAt: Date.now()
+        });
+      } catch (e) {
+        console.error('Failed to sync battle state:', e);
+      }
+    };
+
+    window.leaveMultiplayerRoom = function () {
+      if (roomUnsubscribe) {
+        roomUnsubscribe();
+        roomUnsubscribe = null;
+      }
+      window.mpBridge.roomCode = null;
+      window.mpBridge.isHost = false;
+      document.getElementById('lobby-waiting-section')?.classList.add('hidden');
+      document.getElementById('lobby-setup-section')?.classList.remove('hidden');
+      window.setLobbyMsg('');
+    };
+
+    initMultiplayerCloud();
+  </script>
+
+  <script>
+    /**
+     * ============================================================================
+     * PROCEDURAL ANIME & UKIYO-E ARTWORK ENGINE (Portraits + Full Card Illustrations)
+     * ============================================================================
+     */
+    const ArtEngine = {
+      cache: {},
+
+      init() {
+        this.cache.tanjiro = this.makePortrait('tanjiro');
+        this.cache.nezuko = this.makePortrait('nezuko');
+        this.cache.zenitsu = this.makePortrait('zenitsu');
+        this.cache.inosuke = this.makePortrait('inosuke');
+        this.cache.rengoku = this.makePortrait('rengoku');
+        this.cache.giyu = this.makePortrait('giyu');
+        this.cache.shinobu = this.makePortrait('shinobu');
+        this.cache.kokushibo = this.makePortrait('kokushibo');
+        this.cache.muzan = this.makePortrait('muzan');
+        this.cache.akaza = this.makePortrait('akaza');
+        this.cache.doma = this.makePortrait('doma');
+        this.cache.gyutaro = this.makePortrait('gyutaro');
+        this.cache.hantengu = this.makePortrait('hantengu');
+        this.cache.kokushibo_human = this.makePortrait('kokushibo_human');
+        this.cache.rui = this.makePortrait('rui');
+        this.cache.enmu = this.makePortrait('enmu');
+        this.cache.kaigaku = this.makePortrait('kaigaku');
+        this.cache.nakime = this.makePortrait('nakime');
+        this.cache.gyokko = this.makePortrait('gyokko');
+        this.cache.daki = this.makePortrait('daki');
+        this.cache.mukago = this.makePortrait('mukago');
+        this.cache.kyogai = this.makePortrait('kyogai');
+        this.cache.susamaru = this.makePortrait('susamaru');
+        this.cache.yahaba = this.makePortrait('yahaba');
+        this.cache.hand_demon = this.makePortrait('hand_demon');
+        this.cache.tamayo = this.makePortrait('tamayo');
+
+        this.cache.card_water = this.makeCardArt('water');
+        this.cache.card_flame = this.makeCardArt('flame');
+        this.cache.card_thunder = this.makeCardArt('thunder');
+        this.cache.card_beast = this.makeCardArt('beast');
+        this.cache.card_moon = this.makeCardArt('moon');
+        this.cache.card_hashira = this.makeCardArt('hashira');
+        this.cache.card_muzan = this.makeVillainCardArt('muzan', 'demon', 8);
+        this.cache.card_kokushibo_human = this.makeVillainCardArt('kokushibo_human', 'demon', 1);
+        this.cache.card_kokushibo = this.makeVillainCardArt('kokushibo', 'demon', 2);
+        this.cache.card_akaza = this.makeVillainCardArt('akaza', 'flame', 3);
+        this.cache.card_kaigaku = this.makeVillainCardArt('kaigaku', 'thunder', 4);
+        this.cache.card_doma = this.makeVillainCardArt('doma', 'water', 5);
+        this.cache.card_gyutaro = this.makeVillainCardArt('gyutaro', 'beast', 6);
+        this.cache.card_hantengu = this.makeVillainCardArt('hantengu', 'beast', 7);
+        this.cache.card_rui = this.makeVillainCardArt('rui', 'water');
+        this.cache.card_enmu = this.makeVillainCardArt('enmu', 'beast');
+        this.cache.card_nakime = this.makeVillainCardArt('nakime', 'demon');
+        this.cache.card_gyokko = this.makeVillainCardArt('gyokko', 'water');
+        this.cache.card_daki = this.makeVillainCardArt('daki', 'flame');
+        this.cache.card_mukago = this.makeVillainCardArt('mukago', 'flame');
+        this.cache.card_kyogai = this.makeVillainCardArt('kyogai', 'thunder');
+        this.cache.card_susamaru = this.makeVillainCardArt('susamaru', 'flame');
+        this.cache.card_yahaba = this.makeVillainCardArt('yahaba', 'beast');
+        this.cache.card_hand_demon = this.makeVillainCardArt('hand_demon', 'beast');
+        this.cache.card_tamayo = this.makeVillainCardArt('tamayo', 'demon');
+        this.cache.card_nezuko = this.makeVillainCardArt('nezuko', 'flame');
+        this.cache.deck_back = this.makeDeckBackArt();
+
+        const deckImg = document.getElementById('deck-back-art');
+        if (deckImg) deckImg.src = this.cache.deck_back;
+        ['water', 'flame', 'thunder', 'beast'].forEach(s => {
+          const el = document.getElementById(`suit-preview-${s}`);
+          if (el) el.src = this.cache[`card_${s}`];
+        });
+        const sk = document.getElementById('setup-art-kokushibo');
+        if (sk) sk.src = this.cache.kokushibo;
+        const sz = document.getElementById('setup-art-zenitsu');
+        if (sz) sz.src = this.cache.zenitsu;
+        const si = document.getElementById('setup-art-inosuke');
+        if (si) si.src = this.cache.inosuke;
+      },
+
+      makePortrait(charId) {
+        const c = document.createElement('canvas');
+        c.width = 160;
+        c.height = 160;
+        const ctx = c.getContext('2d');
+
+        const palettes = {
+          tanjiro: { bg1: '#064e3b', bg2: '#0f172a', hair: '#2c0b0e', eye: '#991b1b', accent: '#10b981' },
+          nezuko: { bg1: '#831843', bg2: '#18181b', hair: '#1c1917', eye: '#f472b6', accent: '#f9a8d4' },
+          zenitsu: { bg1: '#92400e', bg2: '#1c1917', hair: '#facc15', eye: '#d97706', accent: '#fef08a' },
+          inosuke: { bg1: '#065f46', bg2: '#1e293b', hair: '#1e3a8a', eye: '#34d399', accent: '#94a3b8' },
+          rengoku: { bg1: '#991b1b', bg2: '#1c1917', hair: '#f59e0b', eye: '#dc2626', accent: '#ef4444' },
+          giyu: { bg1: '#075985', bg2: '#0f172a', hair: '#0f172a', eye: '#1d4ed8', accent: '#38bdf8' },
+          shinobu: { bg1: '#581c87', bg2: '#0f172a', hair: '#1e1b4b', eye: '#a855f7', accent: '#e879f9' },
+          kokushibo: { bg1: '#3b0764', bg2: '#09090b', hair: '#1f1024', eye: '#facc15', accent: '#c084fc' },
+          kokushibo_human: { bg1: '#1e1b4b', bg2: '#09090b', hair: '#1e1b4b', eye: '#38bdf8', accent: '#ef4444' },
+          muzan: { bg1: '#7f1d1d', bg2: '#09090b', hair: '#09090b', eye: '#ef4444', accent: '#f87171' },
+          akaza: { bg1: '#9a3412', bg2: '#18181b', hair: '#f43f5e', eye: '#facc15', accent: '#fb7185' },
+          doma: { bg1: '#0e7490', bg2: '#1e1b4b', hair: '#fef08a', eye: '#e879f9', accent: '#67e8f9' },
+          gyutaro: { bg1: '#14532d', bg2: '#09090b', hair: '#18181b', eye: '#a3e635', accent: '#4ade80' },
+          hantengu: { bg1: '#312e81', bg2: '#09090b', hair: '#18181b', eye: '#facc15', accent: '#a855f7' },
+          rui: { bg1: '#1e3a8a', bg2: '#09090b', hair: '#f8fafc', eye: '#38bdf8', accent: '#93c5fd' },
+          enmu: { bg1: '#312e81', bg2: '#09090b', hair: '#0f172a', eye: '#38bdf8', accent: '#f472b6' },
+          kaigaku: { bg1: '#713f12', bg2: '#09090b', hair: '#09090b', eye: '#38bdf8', accent: '#facc15' },
+          nakime: { bg1: '#18181b', bg2: '#09090b', hair: '#09090b', eye: '#ec4899', accent: '#d97706' },
+          gyokko: { bg1: '#4c1d95', bg2: '#064e3b', hair: '#7e22ce', eye: '#22c55e', accent: '#e879f9' },
+          daki: { bg1: '#9d174d', bg2: '#18181b', hair: '#f8fafc', eye: '#84cc16', accent: '#f472b6' },
+          mukago: { bg1: '#881337', bg2: '#18181b', hair: '#f8fafc', eye: '#ef4444', accent: '#fda4af' },
+          kyogai: { bg1: '#422006', bg2: '#09090b', hair: '#18181b', eye: '#facc15', accent: '#f59e0b' },
+          susamaru: { bg1: '#9a3412', bg2: '#09090b', hair: '#18181b', eye: '#facc15', accent: '#fb923c' },
+          yahaba: { bg1: '#3f6212', bg2: '#09090b', hair: '#18181b', eye: '#ef4444', accent: '#a3e635' },
+          hand_demon: { bg1: '#14532d', bg2: '#052e16', hair: '#365314', eye: '#facc15', accent: '#84cc16' },
+          tamayo: { bg1: '#4c1d95', bg2: '#1e1b4b', hair: '#1c1917', eye: '#a855f7', accent: '#f43f5e' }
+        };
+        const p = palettes[charId] || palettes.tanjiro;
+
+        const g = ctx.createRadialGradient(80, 70, 12, 80, 80, 90);
+        g.addColorStop(0, p.bg1);
+        g.addColorStop(1, p.bg2);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 160, 160);
+
+        // Aura ring
+        ctx.strokeStyle = p.accent;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(80, 80, 68, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Haori / Shoulders
+        ctx.fillStyle = p.bg1;
+        ctx.beginPath();
+        ctx.ellipse(80, 155, 58, 42, 0, Math.PI, 0);
+        ctx.fill();
+
+        if (charId === 'tanjiro') {
+          ctx.fillStyle = '#10b981';
+          for (let x = 35; x < 125; x += 18) {
+            for (let y = 120; y < 160; y += 18) {
+              if (((x + y) / 18) % 2 === 0) ctx.fillRect(x, y, 18, 18);
+            }
+          }
+        }
+
+        // Face
+        ctx.fillStyle = charId === 'inosuke' ? '#9ca3af' : (charId === 'hand_demon' ? '#65a30d' : (['muzan', 'rui', 'gyutaro', 'akaza', 'gyokko', 'kyogai', 'mukago', 'daki'].includes(charId) ? '#e5e7eb' : '#fde6d8'));
+        ctx.beginPath();
+        ctx.ellipse(80, 86, 32, 38, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hair spikes
+        ctx.fillStyle = p.hair;
+        ctx.beginPath();
+        ctx.moveTo(42, 82);
+        ctx.lineTo(48, 38);
+        ctx.lineTo(66, 52);
+        ctx.lineTo(80, 30);
+        ctx.lineTo(95, 52);
+        ctx.lineTo(114, 38);
+        ctx.lineTo(118, 82);
+        ctx.quadraticCurveTo(80, 58, 42, 82);
+        ctx.fill();
+
+        // Character signature features
+        if (charId === 'tanjiro') {
+          ctx.fillStyle = '#991b1b';
+          ctx.beginPath();
+          ctx.arc(63, 62, 7, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (charId === 'nezuko') {
+          ctx.fillStyle = '#16a34a';
+          ctx.fillRect(58, 96, 44, 11);
+          ctx.strokeStyle = '#dc2626';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(58, 96, 44, 11);
+        } else if (charId === 'inosuke') {
+          ctx.fillStyle = '#f472b6';
+          ctx.beginPath();
+          ctx.ellipse(80, 94, 13, 9, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (charId === 'akaza') {
+          ctx.strokeStyle = '#1d4ed8';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(52, 72); ctx.lineTo(108, 72);
+          ctx.moveTo(55, 102); ctx.lineTo(105, 102);
+          ctx.moveTo(80, 56); ctx.lineTo(80, 118);
+          ctx.stroke();
+        } else if (charId === 'muzan') {
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(42, 42, 76, 10);
+          ctx.fillStyle = '#18181b';
+          ctx.fillRect(54, 24, 52, 20);
+        } else if (charId === 'gyutaro') {
+          ctx.fillStyle = '#15803d';
+          ctx.beginPath();
+          ctx.arc(64, 98, 6, 0, Math.PI * 2);
+          ctx.arc(98, 68, 5, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (charId === 'rui') {
+          ctx.fillStyle = '#dc2626';
+          ctx.beginPath();
+          ctx.arc(58, 92, 4, 0, Math.PI * 2);
+          ctx.arc(102, 92, 4, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (charId === 'nakime') {
+          // Long bangs covering eyes + Biwa lute
+          ctx.fillStyle = '#09090b';
+          ctx.fillRect(50, 56, 60, 38);
+          ctx.fillStyle = '#d97706';
+          ctx.beginPath();
+          ctx.ellipse(80, 134, 24, 18, -0.25, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (charId === 'kyogai') {
+          // Tsuzumi shoulder drums
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.arc(42, 118, 12, 0, Math.PI * 2);
+          ctx.arc(118, 118, 12, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (charId === 'susamaru') {
+          // Temari balls
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath();
+          ctx.arc(42, 114, 11, 0, Math.PI * 2);
+          ctx.arc(118, 114, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        } else if (charId === 'yahaba') {
+          // Palm eyes
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(52, 118, 9, 0, Math.PI * 2);
+          ctx.arc(108, 118, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#dc2626';
+          ctx.beginPath();
+          ctx.arc(52, 118, 4, 0, Math.PI * 2);
+          ctx.arc(108, 118, 4, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (charId === 'mukago') {
+          // Forehead horns
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath();
+          ctx.moveTo(62, 54); ctx.lineTo(56, 36); ctx.lineTo(70, 50);
+          ctx.moveTo(98, 54); ctx.lineTo(104, 36); ctx.lineTo(90, 50);
+          ctx.fill();
+        }
+
+        // Eye highlights
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(65, 81, 2, 0, Math.PI * 2);
+        ctx.arc(91, 81, 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        return c.toDataURL('image/png');
+      },
+
+      makeCardArt(style) {
+        const c = document.createElement('canvas');
+        c.width = 220;
+        c.height = 310;
+        const ctx = c.getContext('2d');
+
+        const themes = {
+          water: ['#0c4a6e', '#0284c7', '#7dd3fc'],
+          flame: ['#7f1d1d', '#dc2626', '#fde047'],
+          thunder: ['#78350f', '#d97706', '#fef08a'],
+          beast: ['#064e3b', '#059669', '#a7f3d0'],
+          moon: ['#1e1b4b', '#6b21a8', '#f0abfc'],
+          hashira: ['#4c1d95', '#be185d', '#fbcfe8']
+        };
+        const [c1, c2, c3] = themes[style] || themes.water;
+
+        const g = ctx.createLinearGradient(0, 0, 220, 310);
+        g.addColorStop(0, '#09090b');
+        g.addColorStop(0.5, c1);
+        g.addColorStop(1, c2);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 220, 310);
+
+        // Ukiyo-e Elemental Swirl & Katana Arc
+        ctx.strokeStyle = c3;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(110, 155, 68, 0, Math.PI * 1.65);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(28, 255);
+        ctx.quadraticCurveTo(110, 145, 192, 55);
+        ctx.stroke();
+
+        return c.toDataURL('image/png');
+      },
+
+      makeVillainCardArt(villainId, style, badgeNum = null) {
+        const c = document.createElement('canvas');
+        c.width = 220;
+        c.height = 310;
+        const ctx = c.getContext('2d');
+
+        const themes = {
+          water: ['#0c4a6e', '#0369a1', '#38bdf8'],
+          flame: ['#7f1d1d', '#b91c1c', '#fbbf24'],
+          thunder: ['#3b0764', '#6d28d9', '#facc15'],
+          beast: ['#064e3b', '#047857', '#6ee7b7'],
+          demon: ['#2e1065', '#6b21a8', '#f0abfc']
+        };
+        const [c1, c2, c3] = themes[style] || themes.demon;
+        const grad = ctx.createLinearGradient(0, 0, 220, 310);
+        grad.addColorStop(0, '#09090b');
+        grad.addColorStop(0.45, c1);
+        grad.addColorStop(0.8, c2);
+        grad.addColorStop(1, '#050505');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 220, 310);
+
+        // Dramatic Backlit Rim Glow matching reference image
+        const glowColors = {
+          kokushibo_human: '#0284c7',
+          kokushibo: '#dc2626',
+          akaza: '#f97316',
+          kaigaku: '#9333ea',
+          doma: '#e11d48',
+          gyutaro: '#65a30d',
+          hantengu: '#7e22ce',
+          muzan: '#ef4444'
+        };
+        ctx.fillStyle = glowColors[villainId] || (villainId === 'tamayo' || villainId === 'nezuko' ? '#f43f5e' : '#dc2626');
+        ctx.globalAlpha = 0.44;
+        ctx.beginPath();
+        ctx.arc(110, 138, 78, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        // Medallion Portrait Bust
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(110, 140, 68, 0, Math.PI * 2);
+        ctx.clip();
+
+        ctx.fillStyle = '#0c0a09';
+        ctx.fillRect(38, 68, 144, 144);
+
+        // Outfit / Shoulders
+        const coatColors = {
+          muzan: '#1c1917',
+          kokushibo_human: '#1e1b4b',
+          kokushibo: '#581c87',
+          doma: '#9f1239',
+          nakime: '#18181b',
+          gyokko: '#f8fafc',
+          gyutaro: '#14532d',
+          hantengu: '#3b0764',
+          daki: '#be185d',
+          mukago: '#9f1239',
+          kyogai: '#422006',
+          susamaru: '#ea580c',
+          yahaba: '#65a30d',
+          hand_demon: '#3f6212',
+          nezuko: '#1c1917',
+          tamayo: '#312e81',
+          akaza: '#be123c',
+          kaigaku: '#18181b'
+        };
+        ctx.fillStyle = coatColors[villainId] || '#312e81';
+        ctx.beginPath();
+        ctx.ellipse(110, 205, 56, 38, 0, Math.PI, 0);
+        ctx.fill();
+
+        // Douma Golden Cult Crown Hat
+        if (villainId === 'doma') {
+          ctx.fillStyle = '#d97706';
+          ctx.beginPath();
+          ctx.moveTo(72, 106);
+          ctx.lineTo(84, 78);
+          ctx.lineTo(136, 78);
+          ctx.lineTo(148, 106);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#18181b';
+          ctx.fillRect(92, 84, 36, 16);
+        }
+
+        // Face
+        ctx.fillStyle = villainId === 'hand_demon'
+          ? '#84cc16'
+          : (villainId === 'gyutaro'
+            ? '#9ca3af'
+            : (villainId === 'hantengu'
+              ? '#cbd5e1'
+              : (['kokushibo_human', 'kaigaku', 'susamaru', 'yahaba', 'nezuko', 'tamayo'].includes(villainId) ? '#fde6d8' : '#e5e7eb')));
+        ctx.beginPath();
+        ctx.ellipse(110, 142, 29, 35, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hair
+        const hairColors = {
+          akaza: '#e11d48',
+          doma: '#e2e8f0',
+          rui: '#f8fafc',
+          daki: '#f8fafc',
+          mukago: '#f8fafc',
+          gyokko: '#7e22ce',
+          gyutaro: '#3f6212',
+          kokushibo: '#4c0519',
+          kokushibo_human: '#1e1b4b',
+          hantengu: '#09090b',
+          hand_demon: '#365314'
+        };
+        ctx.fillStyle = hairColors[villainId] || '#09090b';
+        ctx.beginPath();
+        ctx.moveTo(74, 138);
+        ctx.lineTo(80, 94);
+        ctx.lineTo(98, 108);
+        ctx.lineTo(110, 88);
+        ctx.lineTo(122, 108);
+        ctx.lineTo(140, 94);
+        ctx.lineTo(146, 138);
+        ctx.quadraticCurveTo(110, 114, 74, 138);
+        ctx.fill();
+
+        // Gyutaro neon lime-green hair tips
+        if (villainId === 'gyutaro') {
+          ctx.fillStyle = '#84cc16';
+          ctx.beginPath();
+          ctx.arc(82, 126, 8, 0, Math.PI * 2);
+          ctx.arc(138, 126, 8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Character-Specific Signature Props & Markings
+        if (villainId === 'muzan') {
+          // Dark fedora hat with white band
+          ctx.fillStyle = '#292524';
+          ctx.fillRect(68, 104, 84, 8);
+          ctx.fillRect(82, 82, 56, 22);
+          ctx.fillStyle = '#e7e5e4';
+          ctx.fillRect(82, 98, 56, 5);
+        } else if (villainId === 'kokushibo_human') {
+          // Crimson Demon Slayer Mark on forehead
+          ctx.strokeStyle = '#dc2626';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(86, 116); ctx.lineTo(98, 124); ctx.lineTo(90, 130);
+          ctx.stroke();
+        } else if (villainId === 'akaza') {
+          // Blue Soryu martial arts stripes + fierce grin
+          ctx.strokeStyle = '#1d4ed8';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(82, 128); ctx.lineTo(138, 128);
+          ctx.moveTo(86, 155); ctx.lineTo(134, 155);
+          ctx.moveTo(96, 116); ctx.lineTo(96, 166);
+          ctx.moveTo(124, 116); ctx.lineTo(124, 166);
+          ctx.stroke();
+        } else if (villainId === 'kaigaku') {
+          // Black lightning scar marks
+          ctx.strokeStyle = '#18181b';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(88, 148); ctx.lineTo(98, 156); ctx.lineTo(92, 164);
+          ctx.moveTo(132, 148); ctx.lineTo(122, 156); ctx.lineTo(128, 164);
+          ctx.stroke();
+        } else if (villainId === 'hantengu') {
+          // Forehead lump + dark spots across cheeks
+          ctx.fillStyle = '#64748b';
+          ctx.beginPath();
+          ctx.arc(110, 115, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#18181b';
+          [92, 102, 118, 128].forEach(dx => {
+            ctx.beginPath();
+            ctx.arc(dx, 150, 3, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        } else if (villainId === 'gyutaro') {
+          // Dark cheek spots & sharp jagged grin
+          ctx.fillStyle = '#18181b';
+          ctx.beginPath();
+          ctx.arc(92, 150, 4, 0, Math.PI * 2);
+          ctx.arc(128, 150, 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(110, 154, 14, 0.15, Math.PI - 0.15);
+          ctx.stroke();
+        } else if (villainId === 'nakime') {
+          // Hair veil + golden Biwa lute
+          ctx.fillStyle = '#09090b';
+          ctx.fillRect(82, 112, 56, 36);
+          ctx.fillStyle = '#d97706';
+          ctx.beginPath();
+          ctx.ellipse(110, 186, 22, 16, -0.2, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (villainId === 'kyogai') {
+          // Tsuzumi drums
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.arc(76, 174, 11, 0, Math.PI * 2);
+          ctx.arc(144, 174, 11, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (villainId === 'susamaru') {
+          // Temari balls
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath();
+          ctx.arc(74, 172, 11, 0, Math.PI * 2);
+          ctx.arc(146, 172, 11, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (villainId === 'yahaba') {
+          // Arrow-eyes in palms
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(82, 174, 9, 0, Math.PI * 2);
+          ctx.arc(138, 174, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#dc2626';
+          ctx.beginPath();
+          ctx.arc(82, 174, 4, 0, Math.PI * 2);
+          ctx.arc(138, 174, 4, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (villainId === 'nezuko') {
+          // Bamboo muzzle
+          ctx.fillStyle = '#16a34a';
+          ctx.fillRect(90, 152, 40, 10);
+        } else if (villainId === 'mukago') {
+          // White horns
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath();
+          ctx.moveTo(92, 110); ctx.lineTo(86, 92); ctx.lineTo(100, 106);
+          ctx.moveTo(128, 110); ctx.lineTo(134, 92); ctx.lineTo(120, 106);
+          ctx.fill();
+        }
+
+        // Glowing Eyes (hidden for Nakime's hair veil)
+        if (villainId !== 'nakime') {
+          const eyeColors = {
+            muzan: '#ef4444',
+            kokushibo_human: '#38bdf8',
+            kaigaku: '#38bdf8',
+            doma: '#e879f9',
+            tamayo: '#c084fc',
+            nezuko: '#f472b6',
+            daki: '#84cc16',
+            gyokko: '#22c55e'
+          };
+          ctx.fillStyle = eyeColors[villainId] || '#facc15';
+          ctx.beginPath();
+          ctx.ellipse(98, 139, 5.5, 4.5, 0, 0, Math.PI * 2);
+          ctx.ellipse(122, 139, 5.5, 4.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (villainId === 'kokushibo') {
+          ctx.beginPath();
+          ctx.ellipse(96, 127, 4.5, 3, 0, 0, Math.PI * 2);
+          ctx.ellipse(124, 127, 4.5, 3, 0, 0, Math.PI * 2);
+          ctx.ellipse(97, 151, 4.5, 3, 0, 0, Math.PI * 2);
+          ctx.ellipse(123, 151, 4.5, 3, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Glowing Gold/Crimson Frame Ring
+        ctx.strokeStyle = c3;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(110, 140, 68, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Numbered Villain Roster Medallion Badge (1 - 8)
+        if (badgeNum !== null) {
+          ctx.fillStyle = '#09090b';
+          ctx.beginPath();
+          ctx.arc(52, 212, 16, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '900 15px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(badgeNum), 52, 213);
+        }
+
+        // Blood Demon Art Slash Streaks
+        ctx.strokeStyle = villainId === 'tamayo' || villainId === 'nezuko' ? '#fda4af' : '#f87171';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(24, 245);
+        ctx.lineTo(196, 65);
+        ctx.stroke();
+
+        return c.toDataURL('image/png');
+      },
+
+      makeDeckBackArt() {
+        const c = document.createElement('canvas');
+        c.width = 220;
+        c.height = 310;
+        const ctx = c.getContext('2d');
+
+        // Checkered Tanjiro Haori pattern
+        const size = 22;
+        for (let y = 0; y < 310; y += size) {
+          for (let x = 0; x < 220; x += size) {
+            const isGreen = ((x / size) + (y / size)) % 2 === 0;
+            ctx.fillStyle = isGreen ? '#064e3b' : '#09090b';
+            ctx.fillRect(x, y, size, size);
+          }
+        }
+
+        // Dark vignette overlay
+        const g = ctx.createRadialGradient(110, 155, 20, 110, 155, 175);
+        g.addColorStop(0, 'rgba(0,0,0,0.2)');
+        g.addColorStop(1, 'rgba(0,0,0,0.85)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 220, 310);
+
+        // Nichirin Sunburst Ring
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(110, 155, 58, 0, Math.PI * 2);
+        ctx.stroke();
+
+        return c.toDataURL('image/png');
+      }
+    };
+
+    const AudioEngine = {
+      ctx: null,
+      enabled: true,
+
+      ensureCtx() {
+        if (!this.enabled) return null;
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+        return this.ctx;
+      },
+
+      playCardSnap() {
+        const ctx = this.ensureCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(320, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(95, ctx.currentTime + 0.09);
+        gain.gain.setValueAtTime(0.18, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.09);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.09);
+      },
+
+      playSlash(suit = 'water') {
+        const ctx = this.ensureCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const freqs = { water: [680, 180], flame: [420, 110], thunder: [1200, 220], beast: [310, 90], demon: [540, 75] };
+        const [f1, f2] = freqs[suit] || freqs.water;
+        osc.type = suit === 'thunder' ? 'sawtooth' : 'sine';
+        osc.frequency.setValueAtTime(f1, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(f2, ctx.currentTime + 0.25);
+        gain.gain.setValueAtTime(0.24, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.26);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.26);
+      },
+
+      playTaiko() {
+        const ctx = this.ensureCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(140, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(42, ctx.currentTime + 0.42);
+        gain.gain.setValueAtTime(0.35, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.44);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.44);
+      }
+    };
+
+    function toggleSound() {
+      AudioEngine.enabled = !AudioEngine.enabled;
+      const icon = document.getElementById('sound-icon');
+      if (icon) icon.textContent = AudioEngine.enabled ? '🔊' : '🔇';
+    }
+
+    /**
+     * ============================================================================
+     * GAME CONSTANTS & STATE
+     * ============================================================================
+     */
+    const SUITS = {
+      water: {
+        name: 'Water',
+        jp: '水の呼吸',
+        icon: '🌊',
+        cardClass: 'suit-water',
+        badgeClass: 'bg-sky-950 border-sky-400 text-sky-200',
+        particleColor: '#38bdf8'
+      },
+      flame: {
+        name: 'Flame',
+        jp: '炎の呼吸',
+        icon: '🔥',
+        cardClass: 'suit-flame',
+        badgeClass: 'bg-red-950 border-red-400 text-red-200',
+        particleColor: '#f87171'
+      },
+      thunder: {
+        name: 'Thunder',
+        jp: '雷の呼吸',
+        icon: '⚡',
+        cardClass: 'suit-thunder',
+        badgeClass: 'bg-amber-950 border-amber-400 text-amber-200',
+        particleColor: '#facc15'
+      },
+      beast: {
+        name: 'Beast',
+        jp: '獣の呼吸',
+        icon: '🐗',
+        cardClass: 'suit-beast',
+        badgeClass: 'bg-emerald-950 border-emerald-400 text-emerald-200',
+        particleColor: '#34d399'
+      },
+      demon: {
+        name: 'Blood Demon / Hashira',
+        jp: '血鬼術 • 柱',
+        icon: '🌙',
+        cardClass: 'suit-demon',
+        badgeClass: 'bg-purple-950 border-purple-400 text-purple-200',
+        particleColor: '#e879f9'
+      }
+    };
+
+    const AI_PROFILES = [
+      { id: 'ai_kokushibo', name: 'Kokushibo (Upper 1)', portraitKey: 'kokushibo', border: 'border-purple-500/70' },
+      { id: 'ai_zenitsu', name: 'Zenitsu Agatsuma', portraitKey: 'zenitsu', border: 'border-amber-400/70' },
+      { id: 'ai_rengoku', name: 'Kyojuro Rengoku', portraitKey: 'rengoku', border: 'border-red-500/70' }
+    ];
+
+    let gameState = {
+      deck: [],
+      discardPile: [],
+      players: [],
+      currentPlayerIndex: 0,
+      direction: 1,
+      activeSuit: 'water',
+      drawStack: 0,
+      chainMode: false,
+      inspectMode: false,
+      selectedIndices: [],
+      pendingWildCard: null,
+      aiCount: 3,
+      isMultiplayer: false,
+      roomCode: null,
+      lastEvent: null,
+      recentlyDrawnUids: [],
+      isGameOver: false,
+      stats: { combos: 0, sunBreathings: 0 }
+    };
+
+    function getLocalPlayerIndex() {
+      if (!gameState.isMultiplayer || !window.mpBridge?.userId) return 0;
+      const idx = gameState.players.findIndex(p => p.uid === window.mpBridge.userId);
+      return idx !== -1 ? idx : 0;
+    }
+
+    function isLocalPlayersTurn() {
+      if (gameState.isGameOver) return false;
+      return gameState.currentPlayerIndex === getLocalPlayerIndex();
+    }
+
+    /**
+     * ============================================================================
+     * DECK CONSTRUCTION & CORE CARD HELPERS
+     * ============================================================================
+     */
+    function buildDeck() {
+      const deck = [];
+      const baseSuits = ['water', 'flame', 'thunder', 'beast'];
+      let uid = 1;
+
+      const villainAssignments = {
+        water: [
+          { val: 2, villain: 'Rui (Lower 5)', artKey: 'card_rui', bda: 'Thread Prison: Saps 15% rival gauge' },
+          { val: 4, villain: 'Gyokko (Upper 5)', artKey: 'card_gyokko', bda: 'Water Prison Pot: Saps 15% rival gauge' },
+          { val: 5, villain: '#5 Douma (Upper 2)', artKey: 'card_doma', bda: 'Rime Lotus: Chills 15% rival gauge' }
+        ],
+        flame: [
+          { val: 2, villain: 'Mukago (Lower 4)', artKey: 'card_mukago', bda: 'Crimson Mirage: +15% bonus gauge' },
+          { val: 3, villain: '#3 Akaza (Upper 3)', artKey: 'card_akaza', bda: 'Destructive Death: +15% bonus gauge' },
+          { val: 4, villain: 'Susamaru (Temari)', artKey: 'card_susamaru', bda: 'Temari Barrage: +15% bonus gauge' }
+        ],
+        thunder: [
+          { val: 3, villain: 'Kyogai (Tsuzumi)', artKey: 'card_kyogai', bda: 'Drumming Room: +15% bonus gauge' },
+          { val: 4, villain: '#4 Kaigaku (Upper 6)', artKey: 'card_kaigaku', bda: 'Black Lightning: Scorches 15% gauge' },
+          { val: 7, villain: 'Nakime (Biwa)', artKey: 'card_nakime', bda: 'Infinity Castle: +15% bonus gauge' }
+        ],
+        beast: [
+          { val: 2, villain: 'Yahaba (Arrows)', artKey: 'card_yahaba', bda: 'Koketsu Arrow: Drains 15% rival gauge' },
+          { val: 6, villain: '#6 Gyutaro (Upper 6)', artKey: 'card_gyutaro', bda: 'Flying Blood Sickles: Drains 15% rival gauge' },
+          { val: 7, villain: '#7 Hantengu (Upper 4)', artKey: 'card_hantengu', bda: 'Emotion Clones: Drains 15% rival gauge' }
+        ]
+      };
+
+      baseSuits.forEach(suit => {
+        for (let val = 1; val <= 7; val++) {
+          const copies = val === 1 ? 1 : 2;
+          const vMeta = (villainAssignments[suit] || []).find(v => v.val === val);
+          for (let c = 0; c < copies; c++) {
+            const isVillainCopy = vMeta && c === 0;
+            deck.push({
+              uid: `c_${uid++}`,
+              suit,
+              type: 'number',
+              value: val,
+              label: `${val}`,
+              sublabel: isVillainCopy ? vMeta.villain : `Form ${val}`,
+              artKey: isVillainCopy ? vMeta.artKey : `card_${suit}`,
+              villainPower: isVillainCopy ? vMeta.bda : null,
+              lore: isVillainCopy
+                ? `${vMeta.villain} — Blood Demon Art: ${vMeta.bda}. Can also be linked in ascending Breathing Chains!`
+                : `${SUITS[suit].name} Breathing, Form ${val}. Link ascending numbers in Chain Mode for +20% Nichirin Gauge per card!`
+            });
+          }
+        }
+
+        for (let c = 0; c < 2; c++) {
+          deck.push({
+            uid: `c_${uid++}`,
+            suit,
+            type: 'deflect',
+            value: 'DEFLECT',
+            label: '🌊',
+            sublabel: c === 0 ? 'Nakime Biwa Shift' : 'Surface Slash',
+            artKey: c === 0 ? 'card_nakime' : `card_${suit}`,
+            villainPower: c === 0 ? 'Infinity Castle Reverse' : null,
+            lore: 'Nakime Infinity Castle / Water Surface Slash: Reverses turn flow AND reflects any active +2/+4 draw stack back at the sender!'
+          });
+          deck.push({
+            uid: `c_${uid++}`,
+            suit,
+            type: 'blitz',
+            value: 'BLITZ',
+            label: '⚡',
+            sublabel: c === 0 ? 'Kyogai Rapid Drum' : 'Thunder Flash',
+            artKey: c === 0 ? 'card_kyogai' : `card_${suit}`,
+            villainPower: c === 0 ? 'Rapid Tsuzumi Skip' : null,
+            lore: 'Kyogai Rapid Drum / Thunderclap & Flash: Strikes at godspeed, skipping the next rival AND granting you an immediate bonus turn!'
+          });
+          deck.push({
+            uid: `c_${uid++}`,
+            suit,
+            type: 'burn',
+            value: '+2',
+            label: '+2',
+            sublabel: c === 0 ? 'Daki Obi Slash' : 'Flame Tiger',
+            artKey: c === 0 ? 'card_daki' : `card_${suit}`,
+            villainPower: c === 0 ? 'Eight-Layered Obi +2' : null,
+            lore: 'Daki Obi Slash / Flame Tiger: Engulfs the next rival in a +2 draw stack unless they stack another +2 or deflect!'
+          });
+        }
+      });
+
+      for (let c = 0; c < 4; c++) {
+        const variant = c % 3;
+        const isNezuko = c % 2 === 0;
+        const wildVillains = [
+          {
+            label: '🩸+4',
+            sublabel: '#8 Muzan Kibutsuji',
+            artKey: 'card_muzan',
+            power: '#8 Demon King +4 & Drain',
+            lore: '#8 Muzan Kibutsuji — Demon King Blood Art: Choose any Breathing Style, inflict +4 cards, and drain 40% rival Nichirin Gauge!'
+          },
+          {
+            label: '🌙+4',
+            sublabel: '#2 Kokushibo (True Form)',
+            artKey: 'card_kokushibo',
+            power: '#2 True Moon +4 & Drain',
+            lore: '#2 Kokushibo (True Form) — Six-Eyed Moon Breathing: Choose any Breathing Style, inflict +4 cards, and drain 40% rival Nichirin Gauge!'
+          },
+          {
+            label: '⚔️+4',
+            sublabel: '#1 Kokushibo (Slayer)',
+            artKey: 'card_kokushibo_human',
+            power: '#1 Crescent Slash +4 & Drain',
+            lore: '#1 Kokushibo (Michikatsu) — Crimson Mark Moon Style: Choose any Breathing Style, inflict +4 cards, and drain 40% rival Nichirin Gauge!'
+          }
+        ];
+        const vCard = wildVillains[variant];
+        deck.push({
+          uid: `c_${uid++}`,
+          suit: 'demon',
+          type: 'moon4',
+          value: '+4',
+          label: vCard.label,
+          sublabel: vCard.sublabel,
+          artKey: vCard.artKey,
+          villainPower: vCard.power,
+          lore: vCard.lore
+        });
+        deck.push({
+          uid: `c_${uid++}`,
+          suit: 'demon',
+          type: 'hashira',
+          value: 'WILD',
+          label: isNezuko ? '🎋' : '💉',
+          sublabel: isNezuko ? 'Nezuko Exploding Blood' : 'Tamayo Blood Bewitch',
+          artKey: isNezuko ? 'card_nezuko' : 'card_tamayo',
+          villainPower: isNezuko ? 'Nezuko Cleanse & Shift' : 'Tamayo Aroma Cleanse',
+          lore: isNezuko
+            ? 'Nezuko Kamado — Exploding Blood: Burns away any active +2/+4 penalty draw stack against you and lets you choose any Breathing Style!'
+            : 'Lady Tamayo — Blood Bewitchment: Neutralizes any active +2/+4 penalty draw stack against you and lets you choose any Breathing Style!'
+        });
+      }
+
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      return deck;
+    }
+
+    function drawFromDeck(count) {
+      const drawn = [];
+      for (let i = 0; i < count; i++) {
+        if (gameState.deck.length === 0) {
+          if (gameState.discardPile.length <= 1) break;
+          const top = gameState.discardPile.pop();
+          gameState.deck = gameState.discardPile.sort(() => Math.random() - 0.5);
+          gameState.discardPile = [top];
+        }
+        if (gameState.deck.length > 0) {
+          drawn.push(gameState.deck.pop());
+        }
+      }
+      return drawn;
+    }
+
+    function getTopCard() {
+      return gameState.discardPile[gameState.discardPile.length - 1];
+    }
+
+    function isCardPlayable(card) {
+      const top = getTopCard();
+      if (!top) return true;
+
+      if (gameState.drawStack > 0) {
+        return card.type === 'burn' || card.type === 'moon4' || card.type === 'deflect' || card.type === 'hashira';
+      }
+
+      if (card.suit === 'demon') return true;
+      if (card.suit === gameState.activeSuit) return true;
+      if (card.type === 'number' && top.type === 'number' && card.value === top.value) return true;
+      if (card.type !== 'number' && card.type === top.type) return true;
+      return false;
+    }
+
+    function getNextPlayerIndex(steps = 1) {
+      const n = gameState.players.length;
+      return (((gameState.currentPlayerIndex + steps * gameState.direction) % n) + n) % n;
+    }
+
+    function setBattleLog(msg) {
+      const el = document.getElementById('battle-log');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('toast-anim');
+      void el.offsetWidth;
+      el.classList.add('toast-anim');
+    }
+
+    function renderCardHTML(card, opts = {}) {
+      const { playable = false, selected = false, isNewlyDrawn = false, dealDelay = 0, onClick = '', size = 'hand' } = opts;
+      const suitInfo = SUITS[card.suit] || SUITS.water;
+      const artSrc = ArtEngine.cache[card.artKey] || ArtEngine.cache.card_water;
+      const isVillain = !!card.villainPower || card.suit === 'demon';
+      const dims = size === 'pile'
+        ? 'w-24 h-36 sm:w-28 sm:h-40 card-slam'
+        : `w-24 h-36 sm:w-28 sm:h-40 ${playable ? 'playable' : 'unplayable'} ${selected ? 'selected-combo' : ''} ${isNewlyDrawn ? 'card-draw-anim' : ''} ${isVillain ? 'villain-card-aura' : ''}`;
+
+      return `
+        <div ${onClick ? `onclick="${onClick}"` : ''} style="${isNewlyDrawn ? `animation-delay: ${dealDelay}ms;` : ''}" class="game-card ${suitInfo.cardClass} ${dims} flex flex-col justify-between p-2 text-white">
+          <img src="${artSrc}" alt="${card.sublabel}" class="absolute inset-0 w-full h-full object-cover opacity-80 pointer-events-none" />
+          <div class="relative z-10 flex items-center justify-between">
+            <span class="font-black text-sm sm:text-base drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]">${card.label}</span>
+            <span class="text-xs sm:text-sm drop-shadow">${card.villainPower ? '👹' : suitInfo.icon}</span>
+          </div>
+          ${card.villainPower ? `
+            <div class="relative z-10 mx-auto px-1.5 py-0.5 rounded bg-red-950/85 border border-red-400/60 text-[8px] font-black uppercase tracking-wider text-amber-200 shadow">
+              BDA POWER
+            </div>
+          ` : '<div class="my-auto"></div>'}
+          <div class="relative z-10 bg-black/75 backdrop-blur-xs rounded-lg px-1.5 py-0.5 text-center border border-white/20">
+            <div class="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-tight truncate">${card.sublabel}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * ============================================================================
+     * GAME START, MULTIPLAYER SYNC & LOBBY HANDLERS
+     * ============================================================================
+     */
+    function startNewGame(aiCount = 3) {
+      closeSetupModal();
+      const victoryModal = document.getElementById('victory-modal');
+      if (victoryModal) {
+        victoryModal.classList.add('hidden');
+        victoryModal.classList.remove('flex');
+      }
+
+      gameState.aiCount = aiCount;
+      gameState.isMultiplayer = false;
+      gameState.roomCode = null;
+      gameState.lastEvent = null;
+      gameState.deck = buildDeck();
+      gameState.discardPile = [];
+      gameState.currentPlayerIndex = 0;
+      gameState.direction = 1;
+      gameState.drawStack = 0;
+      gameState.chainMode = false;
+      gameState.selectedIndices = [];
+      gameState.pendingWildCard = null;
+      gameState.isGameOver = false;
+      gameState.stats = { combos: 0, sunBreathings: 0 };
+
+      const humanPlayer = {
+        id: 'human',
+        uid: window.mpBridge?.userId || 'local_human',
+        name: 'Tanjiro Kamado',
+        portraitKey: 'tanjiro',
+        hand: drawFromDeck(7),
+        gauge: 0,
+        calledHinokami: false,
+        isHuman: true,
+        border: 'border-emerald-400/70'
+      };
+
+      const players = [humanPlayer];
+      for (let i = 0; i < aiCount; i++) {
+        const profile = AI_PROFILES[i % AI_PROFILES.length];
+        players.push({
+          ...profile,
+          uid: profile.id,
+          hand: drawFromDeck(7),
+          gauge: 0,
+          calledHinokami: false,
+          isHuman: false
+        });
+      }
+      gameState.players = players;
+
+      let starter = drawFromDeck(1)[0];
+      while (starter && (starter.suit === 'demon' || starter.type !== 'number')) {
+        gameState.deck.unshift(starter);
+        starter = drawFromDeck(1)[0];
+      }
+      if (starter) {
+        gameState.discardPile.push(starter);
+        gameState.activeSuit = starter.suit;
+      }
+
+      setBattleLog('⚔️ Final Selection begins! Match Breathing Style, Rank, or chain ascending forms!');
+      updateUI();
+    }
+
+    function initializeMultiplayerBattle(room) {
+      gameState.isMultiplayer = true;
+      gameState.roomCode = room.roomCode;
+      gameState.deck = buildDeck();
+      gameState.discardPile = [];
+      gameState.currentPlayerIndex = 0;
+      gameState.direction = 1;
+      gameState.drawStack = 0;
+      gameState.chainMode = false;
+      gameState.selectedIndices = [];
+      gameState.pendingWildCard = null;
+      gameState.isGameOver = false;
+      gameState.stats = { combos: 0, sunBreathings: 0 };
+
+      gameState.players = (room.players || []).map((p, idx) => ({
+        id: p.uid,
+        uid: p.uid,
+        name: p.name,
+        portraitKey: p.portraitKey || 'tanjiro',
+        hand: drawFromDeck(7),
+        gauge: 0,
+        calledHinokami: false,
+        isHuman: true,
+        border: p.border || (idx === 0 ? 'border-emerald-400/70' : 'border-amber-400/70')
+      }));
+
+      let starter = drawFromDeck(1)[0];
+      while (starter && (starter.suit === 'demon' || starter.type !== 'number')) {
+        gameState.deck.unshift(starter);
+        starter = drawFromDeck(1)[0];
+      }
+      if (starter) {
+        gameState.discardPile.push(starter);
+        gameState.activeSuit = starter.suit;
+      }
+
+      gameState.lastEvent = {
+        id: `ev_${Date.now()}`,
+        log: `⚔️ Co-Op Battle started in Room ${room.roomCode}!`,
+        suit: gameState.activeSuit,
+        burstCount: 40
+      };
+
+      syncMultiplayerState('playing');
+      updateUI();
+    }
+
+    function syncMultiplayerState(status = 'playing') {
+      if (!gameState.isMultiplayer || !window.pushMultiplayerState) return;
+      window.pushMultiplayerState({
+        status,
+        players: gameState.players,
+        gameData: {
+          deck: gameState.deck,
+          discardPile: gameState.discardPile,
+          currentPlayerIndex: gameState.currentPlayerIndex,
+          direction: gameState.direction,
+          activeSuit: gameState.activeSuit,
+          drawStack: gameState.drawStack,
+          isGameOver: gameState.isGameOver,
+          lastEvent: gameState.lastEvent
+        }
+      });
+    }
+
+    function applyRemoteGameState(room) {
+      const gd = room.gameData;
+      if (!gd) return;
+      const wasGameOver = gameState.isGameOver;
+
+      gameState.isMultiplayer = true;
+      gameState.roomCode = room.roomCode;
+      gameState.players = room.players || [];
+      gameState.deck = gd.deck || [];
+      gameState.discardPile = gd.discardPile || [];
+      gameState.currentPlayerIndex = gd.currentPlayerIndex ?? 0;
+      gameState.direction = gd.direction ?? 1;
+      gameState.activeSuit = gd.activeSuit || 'water';
+      gameState.drawStack = gd.drawStack ?? 0;
+      gameState.isGameOver = !!gd.isGameOver;
+
+      if (gd.lastEvent && gd.lastEvent.id !== window.mpBridge.lastAppliedEventId) {
+        window.mpBridge.lastAppliedEventId = gd.lastEvent.id;
+        if (gd.lastEvent.log) setBattleLog(gd.lastEvent.log);
+        if (gd.lastEvent.suit) spawnElementBurst(gd.lastEvent.suit, gd.lastEvent.burstCount || 36);
+        if (gd.lastEvent.shake) triggerArenaShake();
+        if (gd.lastEvent.cutIn) {
+          triggerTechniqueCutIn(
+            gd.lastEvent.cutIn.jp,
+            gd.lastEvent.cutIn.en,
+            gd.lastEvent.cutIn.suit,
+            gd.lastEvent.cutIn.portrait
+          );
+        }
+      }
+
+      updateUI();
+
+      if (gameState.isGameOver && !wasGameOver) {
+        const winnerIdx = gameState.players.findIndex(p => p.hand.length === 0);
+        if (winnerIdx !== -1) {
+          const winner = gameState.players[winnerIdx];
+          const isMe = winnerIdx === getLocalPlayerIndex();
+          const victoryModal = document.getElementById('victory-modal');
+          if (victoryModal) {
+            document.getElementById('victory-title').textContent = isMe ? 'DEMON SLAIN — VICTORY!' : `${winner.name.toUpperCase()} WINS!`;
+            document.getElementById('victory-subtitle').textContent = isMe
+              ? 'Your Total Concentration Breathing overwhelmed every rival!'
+              : `${winner.name} emptied their hand first!`;
+            document.getElementById('victory-stats').textContent = `Multiplayer Dojo Room: ${room.roomCode}`;
+            victoryModal.classList.remove('hidden');
+            victoryModal.classList.add('flex');
+          }
+        }
+      }
+    }
+
+    function openLobbyModal() {
+      const modal = document.getElementById('lobby-modal');
+      if (!modal) return;
+      renderAvatarPicker();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeLobbyModal() {
+      const modal = document.getElementById('lobby-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function setLobbyMsg(msg) {
+      const el = document.getElementById('lobby-status-msg');
+      if (el) el.textContent = msg;
+    }
+
+    function renderAvatarPicker() {
+      const grid = document.getElementById('mp-avatar-grid');
+      if (!grid) return;
+      const chars = [
+        { id: 'tanjiro', label: 'Tanjiro' },
+        { id: 'nezuko', label: 'Nezuko' },
+        { id: 'zenitsu', label: 'Zenitsu' },
+        { id: 'inosuke', label: 'Inosuke' },
+        { id: 'rengoku', label: 'Rengoku' },
+        { id: 'giyu', label: 'Giyu' },
+        { id: 'shinobu', label: 'Shinobu' },
+        { id: 'kokushibo', label: 'Kokushibo' }
+      ];
+      grid.innerHTML = chars.map(ch => {
+        const selected = (window.mpBridge?.selectedAvatar || 'tanjiro') === ch.id;
+        return `
+          <button onclick="selectLobbyAvatar('${ch.id}', '${ch.label}')" class="p-1.5 rounded-xl border-2 ${selected ? 'border-amber-400 bg-amber-950/60 scale-105' : 'border-stone-700 bg-stone-950 hover:border-stone-500'} flex flex-col items-center transition cursor-pointer">
+            <img src="${ArtEngine.cache[ch.id] || ''}" alt="${ch.label}" class="w-11 h-11 rounded-lg object-cover" />
+            <span class="text-[10px] font-bold mt-1 text-stone-200">${ch.label}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectLobbyAvatar(charId, label) {
+      if (window.mpBridge) window.mpBridge.selectedAvatar = charId;
+      const nameInput = document.getElementById('mp-player-name');
+      if (nameInput && ['Tanjiro', 'Nezuko', 'Zenitsu', 'Inosuke', 'Rengoku', 'Giyu', 'Shinobu', 'Kokushibo'].includes(nameInput.value.trim())) {
+        nameInput.value = label;
+      }
+      renderAvatarPicker();
+    }
+
+    function renderLobbyRoom(room) {
+      document.getElementById('lobby-setup-section')?.classList.add('hidden');
+      document.getElementById('lobby-waiting-section')?.classList.remove('hidden');
+      const codeEl = document.getElementById('lobby-room-code');
+      if (codeEl) codeEl.textContent = room.roomCode;
+
+      const players = room.players || [];
+      const countEl = document.getElementById('lobby-player-count');
+      if (countEl) countEl.textContent = players.length;
+
+      const listEl = document.getElementById('lobby-players-list');
+      if (listEl) {
+        listEl.innerHTML = players.map(p => `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-stone-950 border border-stone-800">
+            <div class="flex items-center gap-2.5">
+              <img src="${ArtEngine.cache[p.portraitKey] || ArtEngine.cache.tanjiro}" alt="${p.name}" class="w-10 h-10 rounded-lg object-cover border border-amber-400/60" />
+              <div>
+                <div class="text-xs sm:text-sm font-extrabold text-white">${p.name} ${p.uid === window.mpBridge?.userId ? '<span class="text-emerald-400">(You)</span>' : ''}</div>
+                <div class="text-[10px] text-stone-400 uppercase">${p.portraitKey} Style</div>
+              </div>
+            </div>
+            ${p.uid === room.hostId ? '<span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300 text-[10px] font-black">HOST</span>' : '<span class="text-[11px] text-emerald-400 font-bold">Ready</span>'}
+          </div>
+        `).join('');
+      }
+
+      const startBtn = document.getElementById('btn-start-mp-match');
+      if (startBtn) {
+        if (window.mpBridge?.isHost) {
+          startBtn.classList.remove('hidden');
+        } else {
+          startBtn.classList.add('hidden');
+          setLobbyMsg('⏳ Waiting for Host Slayer to launch the battle...');
+        }
+      }
+    }
+
+    function copyRoomCode() {
+      const code = document.getElementById('lobby-room-code')?.textContent || '';
+      if (!code) return;
+      const temp = document.createElement('textarea');
+      temp.value = code;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      const fb = document.getElementById('lobby-copy-feedback');
+      if (fb) {
+        fb.textContent = '✅ Room code copied! Share it with your friends.';
+        setTimeout(() => { fb.textContent = ''; }, 2500);
+      }
+    }
+
+    /**
+     * ============================================================================
+     * MODALS & INSPECTOR CONTROLS
+     * ============================================================================
+     */
+    function openSuitModal() {
+      const m = document.getElementById('suit-modal');
+      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+    }
+
+    function closeSuitModal() {
+      const m = document.getElementById('suit-modal');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+    }
+
+    function selectWildSuit(suit) {
+      closeSuitModal();
+      const pending = gameState.pendingWildCard;
+      if (!pending) return;
+      gameState.pendingWildCard = null;
+      resolveCardEffect(pending.playerIdx, pending.card, suit, pending.stepAdvance, pending.chainLength);
+    }
+
+    function openRulesModal() {
+      const m = document.getElementById('rules-modal');
+      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+    }
+
+    function closeRulesModal() {
+      const m = document.getElementById('rules-modal');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+    }
+
+    function openSetupModal() {
+      const m = document.getElementById('setup-modal');
+      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+    }
+
+    function closeSetupModal() {
+      const m = document.getElementById('setup-modal');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+    }
+
+    function toggleInspectMode() {
+      gameState.inspectMode = !gameState.inspectMode;
+      const statusEl = document.getElementById('inspect-status');
+      if (statusEl) statusEl.textContent = gameState.inspectMode ? 'ON' : 'OFF';
+      AudioEngine.playCardSnap();
+    }
+
+    function openCardInspector(card) {
+      if (!card) return;
+      const suitInfo = SUITS[card.suit] || SUITS.water;
+      document.getElementById('insp-jp').textContent = suitInfo.jp;
+      document.getElementById('insp-art').src = ArtEngine.cache[card.artKey] || ArtEngine.cache.card_water;
+      document.getElementById('insp-title').textContent = `${suitInfo.name} • ${card.label}`;
+      document.getElementById('insp-sub').textContent = card.sublabel;
+      document.getElementById('insp-lore').textContent = card.lore || '';
+      const m = document.getElementById('inspector-modal');
+      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+    }
+
+    function inspectTopCard() {
+      const top = getTopCard();
+      if (top) openCardInspector(top);
+    }
+
+    function closeInspectorModal() {
+      const m = document.getElementById('inspector-modal');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+    }
+
+    /**
+     * ============================================================================
+     * PLAYER INPUT, COMBO CHAINS, & TURN EXECUTION
+     * ============================================================================
+     */
+    function toggleChainMode() {
+      if (!isLocalPlayersTurn()) return;
+      gameState.chainMode = !gameState.chainMode;
+      gameState.selectedIndices = [];
+      AudioEngine.playCardSnap();
+      updateUI();
+    }
+
+    function handleCardClick(idx) {
+      const myIdx = getLocalPlayerIndex();
+      const human = gameState.players[myIdx];
+      if (!human || !human.hand[idx]) return;
+      const card = human.hand[idx];
+
+      if (gameState.inspectMode) {
+        openCardInspector(card);
+        return;
+      }
+
+      if (!isLocalPlayersTurn()) {
+        setBattleLog('⏳ Wait for your turn in the Breathing rotation!');
+        return;
+      }
+
+      if (gameState.chainMode) {
+        const pos = gameState.selectedIndices.indexOf(idx);
+        if (pos !== -1) {
+          gameState.selectedIndices = gameState.selectedIndices.slice(0, pos);
+          AudioEngine.playCardSnap();
+          updateUI();
+          return;
+        }
+
+        if (gameState.selectedIndices.length === 0) {
+          if (!isCardPlayable(card)) {
+            setBattleLog('⚠️ Your first chain card must match the active Breathing Style or Rank!');
+            return;
+          }
+          gameState.selectedIndices.push(idx);
+          AudioEngine.playCardSnap();
+          updateUI();
+          return;
+        }
+
+        const prevIdx = gameState.selectedIndices[gameState.selectedIndices.length - 1];
+        const prevCard = human.hand[prevIdx];
+        if (
+          card.type === 'number' &&
+          prevCard &&
+          prevCard.type === 'number' &&
+          card.suit === prevCard.suit &&
+          card.value === prevCard.value + 1
+        ) {
+          gameState.selectedIndices.push(idx);
+          AudioEngine.playCardSnap();
+          updateUI();
+        } else {
+          setBattleLog(`⚠️ Chain requires the next ascending ${SUITS[prevCard.suit].name} number (${prevCard.value + 1})!`);
+        }
+        return;
+      }
+
+      if (!isCardPlayable(card)) {
+        setBattleLog('⚠️ That form cannot counter the active Breathing Style or Draw Stack!');
+        return;
+      }
+
+      AudioEngine.playSlash(card.suit);
+      spawnElementBurst(card.suit, 28);
+
+      if (card.suit === 'demon') {
+        human.hand.splice(idx, 1);
+        gameState.discardPile.push(card);
+        human.gauge = Math.min(100, human.gauge + 20);
+        gameState.pendingWildCard = {
+          playerIdx: myIdx,
+          card,
+          stepAdvance: 1,
+          chainLength: 1
+        };
+        openSuitModal();
+        updateUI();
+        return;
+      }
+
+      playCardsForPlayer(myIdx, [idx]);
+    }
+
+    function executeSelectedChain() {
+      if (!isLocalPlayersTurn() || gameState.selectedIndices.length === 0) return;
+      const myIdx = getLocalPlayerIndex();
+      const human = gameState.players[myIdx];
+      const indices = [...gameState.selectedIndices];
+      const firstCard = human.hand[indices[0]];
+
+      gameState.chainMode = false;
+      gameState.selectedIndices = [];
+
+      if (indices.length === 1 && firstCard && firstCard.suit === 'demon') {
+        human.hand.splice(indices[0], 1);
+        gameState.discardPile.push(firstCard);
+        human.gauge = Math.min(100, human.gauge + 20);
+        gameState.pendingWildCard = {
+          playerIdx: myIdx,
+          card: firstCard,
+          stepAdvance: 1,
+          chainLength: 1
+        };
+        openSuitModal();
+        updateUI();
+        return;
+      }
+
+      AudioEngine.playSlash(firstCard ? firstCard.suit : 'water');
+      spawnElementBurst(firstCard ? firstCard.suit : 'water', 44);
+      playCardsForPlayer(myIdx, indices);
+    }
+
+    function animateDrawFlight(count = 1) {
+      const deckBtn = document.getElementById('draw-pile-btn');
+      const handEl = document.getElementById('player-hand');
+      if (!deckBtn || !handEl) return;
+
+      const startRect = deckBtn.getBoundingClientRect();
+      const endRect = handEl.getBoundingClientRect();
+      const ghostsToSpawn = Math.min(count, 4);
+
+      for (let i = 0; i < ghostsToSpawn; i++) {
+        setTimeout(() => {
+          const ghost = document.createElement('div');
+          ghost.className = 'flying-card-ghost w-20 h-28 rounded-2xl border-2 border-amber-300 bg-stone-900 shadow-2xl overflow-hidden flex items-center justify-center';
+          ghost.style.setProperty('--start-x', `${startRect.left + startRect.width * 0.15}px`);
+          ghost.style.setProperty('--start-y', `${startRect.top + startRect.height * 0.1}px`);
+          ghost.style.setProperty('--end-x', `${endRect.left + Math.min(endRect.width * 0.5 + i * 28, endRect.width - 90)}px`);
+          ghost.style.setProperty('--end-y', `${endRect.top + 12}px`);
+          ghost.innerHTML = `
+            <img src="${ArtEngine.cache.deck_back || ''}" class="absolute inset-0 w-full h-full object-cover opacity-80" />
+            <span class="relative z-10 font-jp text-lg font-black text-amber-300 bg-black/70 px-2 py-1 rounded-full border border-amber-400">滅</span>
+          `;
+          document.body.appendChild(ghost);
+          setTimeout(() => ghost.remove(), 480);
+        }, i * 95);
+      }
+    }
+
+    function handleHumanDraw() {
+      if (!isLocalPlayersTurn()) return;
+      const myIdx = getLocalPlayerIndex();
+      const human = gameState.players[myIdx];
+      AudioEngine.playCardSnap();
+
+      if (gameState.drawStack > 0) {
+        const count = gameState.drawStack;
+        gameState.drawStack = 0;
+        const drawn = drawFromDeck(count);
+        human.hand.push(...drawn);
+        human.calledHinokami = false;
+        gameState.recentlyDrawnUids = drawn.map(c => c.uid);
+        animateDrawFlight(drawn.length);
+        spawnElementBurst('flame', 36);
+        const msg = `🔥 ${human.name} absorbed the stack and drew ${drawn.length} cards!`;
+        setBattleLog(msg);
+        gameState.lastEvent = { id: `ev_${Date.now()}`, log: msg, shake: true };
+        advanceTurn(1);
+        return;
+      }
+
+      const drawn = drawFromDeck(1);
+      human.hand.push(...drawn);
+      human.calledHinokami = false;
+      gameState.recentlyDrawnUids = drawn.map(c => c.uid);
+      animateDrawFlight(1);
+      spawnElementBurst(gameState.activeSuit, 18);
+      const msg = `🎴 ${human.name} drew ${drawn[0] ? drawn[0].sublabel : 'a card'} from Corps Supply.`;
+      setBattleLog(msg);
+      gameState.lastEvent = { id: `ev_${Date.now()}`, log: msg };
+      advanceTurn(1);
+    }
+
+    function callHinokami() {
+      const myIdx = getLocalPlayerIndex();
+      const human = gameState.players[myIdx];
+      if (!human || human.calledHinokami) return;
+      human.calledHinokami = true;
+      AudioEngine.playTaiko();
+      const msg = `🗡️ ${human.name} shouted: "HINOKAMI!" (Final Form Declared!)`;
+      setBattleLog(msg);
+      triggerTechniqueCutIn('ヒノカミ神楽', 'HINOKAMI DECLARED!', 'flame', human.portraitKey);
+      if (gameState.isMultiplayer) {
+        gameState.lastEvent = {
+          id: `ev_${Date.now()}`,
+          log: msg,
+          suit: 'flame',
+          cutIn: { jp: 'ヒノカミ神楽', en: 'HINOKAMI DECLARED!', suit: 'flame', portrait: human.portraitKey }
+        };
+        syncMultiplayerState('playing');
+      }
+      updateUI();
+    }
+
+    function triggerSunBreathing() {
+      if (!isLocalPlayersTurn()) return;
+      const myIdx = getLocalPlayerIndex();
+      const human = gameState.players[myIdx];
+      if (!human || human.gauge < 100) return;
+
+      human.gauge = 0;
+      gameState.stats.sunBreathings++;
+      const burnCount = Math.min(2, human.hand.length);
+      for (let i = 0; i < burnCount; i++) {
+        const burned = human.hand.pop();
+        if (burned) gameState.discardPile.push(burned);
+      }
+
+      gameState.players.forEach((p, i) => {
+        if (i !== myIdx) {
+          p.hand.push(...drawFromDeck(1));
+        }
+      });
+
+      AudioEngine.playTaiko();
+      triggerArenaShake();
+      spawnElementBurst('flame', 65);
+      triggerTechniqueCutIn('ヒノカミ神楽 • 円舞', 'HINOKAMI KAGURA: DANCE!', 'flame', human.portraitKey);
+
+      const msg = `☀️ ${human.name} unleashed HINOKAMI KAGURA! Burned ${burnCount} cards & scorched all rivals!`;
+      setBattleLog(msg);
+      gameState.lastEvent = {
+        id: `ev_${Date.now()}`,
+        log: msg,
+        suit: 'flame',
+        burstCount: 65,
+        shake: true,
+        cutIn: { jp: 'ヒノカミ神楽 • 円舞', en: 'HINOKAMI KAGURA: DANCE!', suit: 'flame', portrait: human.portraitKey }
+      };
+
+      if (checkVictory(myIdx)) return;
+      advanceTurn(1);
+    }
+
+    function playCardsForPlayer(playerIdx, handIndices) {
+      const player = gameState.players[playerIdx];
+      if (!player || handIndices.length === 0) return;
+
+      const playedCards = handIndices.map(i => player.hand[i]).filter(Boolean);
+      const sortedDesc = [...handIndices].sort((a, b) => b - a);
+      sortedDesc.forEach(i => player.hand.splice(i, 1));
+
+      playedCards.forEach(c => gameState.discardPile.push(c));
+      const lastCard = playedCards[playedCards.length - 1];
+      const chainLen = playedCards.length;
+
+      if (chainLen > 1 && playerIdx === getLocalPlayerIndex()) {
+        gameState.stats.combos++;
+      }
+
+      const gaugeGain = chainLen > 1 ? chainLen * 20 : 15;
+      player.gauge = Math.min(100, player.gauge + gaugeGain);
+
+      // Apply Villain Blood Demon Art passive powers when played!
+      if (lastCard.villainPower) {
+        const nextIdx = getNextPlayerIndex(1);
+        const rival = gameState.players[nextIdx];
+        if (lastCard.villainPower.includes('bonus gauge')) {
+          player.gauge = Math.min(100, player.gauge + 15);
+        } else if (rival && (lastCard.villainPower.includes('Drains') || lastCard.villainPower.includes('Saps') || lastCard.villainPower.includes('Chills') || lastCard.villainPower.includes('Scorches'))) {
+          rival.gauge = Math.max(0, rival.gauge - 15);
+        }
+      }
+
+      resolveCardEffect(playerIdx, lastCard, lastCard.suit, 1, chainLen);
+    }
+
+    function resolveCardEffect(playerIdx, card, chosenSuit, stepAdvance = 1, chainLength = 1) {
+      const player = gameState.players[playerIdx];
+      gameState.activeSuit = chosenSuit;
+      let nextStep = stepAdvance;
+      let logMsg = `${player.name} used ${SUITS[chosenSuit].name} ${card.sublabel}`;
+      let cutIn = null;
+      let shake = chainLength > 1;
+
+      if (chainLength > 1) {
+        logMsg = `⛓️ ${player.name} unleashed a ${chainLength}-Form ${SUITS[chosenSuit].name} Breathing Chain! (+${chainLength * 20}% Gauge)`;
+        cutIn = {
+          jp: `${SUITS[chosenSuit].jp} • 連撃`,
+          en: `${chainLength}-FORM BREATHING CHAIN!`,
+          suit: chosenSuit,
+          portrait: player.portraitKey
+        };
+      }
+
+      if (card.type === 'deflect') {
+        gameState.direction *= -1;
+        if (gameState.drawStack > 0) {
+          logMsg = `🌊 ${player.name} deflected the +${gameState.drawStack} Draw Stack back in reverse!`;
+        } else {
+          logMsg = `🌊 ${player.name} reversed the Breathing Flow with Water Surface Slash!`;
+        }
+        shake = true;
+        cutIn = { jp: '水の呼吸 • 壱ノ型', en: 'WATER SURFACE SLASH!', suit: 'water', portrait: player.portraitKey };
+      } else if (card.type === 'blitz') {
+        nextStep = gameState.players.length === 2 ? 0 : 2;
+        logMsg = `⚡ ${player.name} struck with Thunderclap & Flash — skipping the next rival!`;
+        shake = true;
+        cutIn = { jp: '雷の呼吸 • 壱ノ型', en: 'THUNDERCLAP & FLASH!', suit: 'thunder', portrait: player.portraitKey };
+      } else if (card.type === 'burn') {
+        gameState.drawStack += 2;
+        logMsg = `🔥 ${player.name} unleashed Flame Tiger! Draw stack is now +${gameState.drawStack}!`;
+        shake = true;
+        cutIn = { jp: '炎の呼吸 • 伍ノ型', en: `FLAME TIGER (+${gameState.drawStack})!`, suit: 'flame', portrait: player.portraitKey };
+      } else if (card.type === 'moon4') {
+        gameState.drawStack += 4;
+        const targetIdx = getNextPlayerIndex(1);
+        if (gameState.players[targetIdx]) {
+          gameState.players[targetIdx].gauge = Math.max(0, gameState.players[targetIdx].gauge - 40);
+        }
+        logMsg = `🌙 ${player.name} unleashed Moon Breathing (+${gameState.drawStack} Stack & -40% Rival Gauge) → ${SUITS[chosenSuit].name}!`;
+        shake = true;
+        cutIn = { jp: '月の呼吸 • 血鬼術', en: `MOON BREATHING (+${gameState.drawStack})!`, suit: 'demon', portrait: player.portraitKey };
+      } else if (card.type === 'hashira') {
+        gameState.drawStack = 0;
+        logMsg = `🦋 ${player.name} called Hashira Assist — cleansed penalties & shifted to ${SUITS[chosenSuit].name}!`;
+        cutIn = { jp: '蟲の呼吸 • 柱合会議', en: `HASHIRA ASSIST: ${SUITS[chosenSuit].name.toUpperCase()}!`, suit: 'demon', portrait: player.portraitKey };
+      }
+
+      setBattleLog(logMsg);
+      if (shake) triggerArenaShake();
+      if (cutIn) triggerTechniqueCutIn(cutIn.jp, cutIn.en, cutIn.suit, cutIn.portrait);
+
+      gameState.lastEvent = {
+        id: `ev_${Date.now()}`,
+        log: logMsg,
+        suit: chosenSuit,
+        burstCount: shake ? 48 : 26,
+        shake,
+        cutIn
+      };
+
+      if (checkVictory(playerIdx)) return;
+      advanceTurn(nextStep);
+    }
+
+    function checkVictory(playerIdx) {
+      const winner = gameState.players[playerIdx];
+      if (!winner || winner.hand.length > 0) return false;
+
+      gameState.isGameOver = true;
+      AudioEngine.playTaiko();
+      spawnElementBurst('flame', 80);
+
+      if (gameState.isMultiplayer) {
+        syncMultiplayerState('playing');
+      }
+
+      const isMe = playerIdx === getLocalPlayerIndex();
+      const victoryModal = document.getElementById('victory-modal');
+      if (victoryModal) {
+        document.getElementById('victory-emblem').textContent = isMe ? '☀️' : '🌙';
+        document.getElementById('victory-title').textContent = isMe ? 'DEMON SLAIN — VICTORY!' : `${winner.name.toUpperCase()} WINS!`;
+        document.getElementById('victory-subtitle').textContent = isMe
+          ? 'Your Total Concentration Breathing overwhelmed every rival!'
+          : `${winner.name} emptied their hand first!`;
+        document.getElementById('victory-stats').textContent = `Combos Unleashed: ${gameState.stats.combos} • Sun Breathings: ${gameState.stats.sunBreathings}`;
+        victoryModal.classList.remove('hidden');
+        victoryModal.classList.add('flex');
+      }
+      updateUI();
+      return true;
+    }
+
+    function advanceTurn(step = 1) {
+      if (gameState.isGameOver) return;
+      gameState.currentPlayerIndex = getNextPlayerIndex(step);
+      updateUI();
+
+      if (gameState.isMultiplayer) {
+        syncMultiplayerState('playing');
+        return;
+      }
+
+      const nextPlayer = gameState.players[gameState.currentPlayerIndex];
+      if (nextPlayer && !nextPlayer.isHuman) {
+        setTimeout(() => runAITurn(gameState.currentPlayerIndex), 950);
+      }
+    }
+
+    function runAITurn(aiIdx) {
+      if (gameState.isGameOver || gameState.currentPlayerIndex !== aiIdx) return;
+      const ai = gameState.players[aiIdx];
+      if (!ai) return;
+
+      // AI uses Hinokami Kagura if gauge reaches 100%
+      if (ai.gauge >= 100 && ai.hand.length > 1) {
+        ai.gauge = 0;
+        const burned = ai.hand.pop();
+        if (burned) gameState.discardPile.push(burned);
+        gameState.players.forEach((p, idx) => {
+          if (idx !== aiIdx) p.hand.push(...drawFromDeck(1));
+        });
+        AudioEngine.playTaiko();
+        triggerArenaShake();
+        triggerTechniqueCutIn('ヒノカミ神楽 • 奥義', `${ai.name.toUpperCase()} ULTIMATE!`, 'flame', ai.portraitKey);
+        setBattleLog(`☀️ ${ai.name} unleashed a Total Concentration Ultimate!`);
+        if (checkVictory(aiIdx)) return;
+        advanceTurn(1);
+        return;
+      }
+
+      const playableIndices = ai.hand
+        .map((c, idx) => (isCardPlayable(c) ? idx : -1))
+        .filter(idx => idx !== -1);
+
+      if (playableIndices.length > 0) {
+        const chosenIdx = playableIndices[0];
+        playCardsForPlayer(aiIdx, [chosenIdx]);
+        return;
+      }
+
+      if (gameState.drawStack > 0) {
+        const count = gameState.drawStack;
+        gameState.drawStack = 0;
+        ai.hand.push(...drawFromDeck(count));
+        setBattleLog(`🔥 ${ai.name} took the +${count} penalty stack!`);
+        advanceTurn(1);
+        return;
+      }
+
+      ai.hand.push(...drawFromDeck(1));
+      setBattleLog(`🎴 ${ai.name} drew a card from Corps Supply.`);
+      advanceTurn(1);
+    }
+
+    /**
+     * ============================================================================
+     * VISUAL EFFECTS, CUT-INS, AND CANVAS ANIMATIONS
+     * ============================================================================
+     */
+    function triggerArenaShake() {
+      const arena = document.getElementById('arena');
+      if (!arena) return;
+      arena.classList.remove('shake-impact');
+      void arena.offsetWidth;
+      arena.classList.add('shake-impact');
+    }
+
+    function triggerTechniqueCutIn(jpText, enText, suit = 'water', portraitKey = 'tanjiro') {
+      const overlay = document.getElementById('technique-cutin');
+      const bar = document.getElementById('cutin-bar');
+      const jpEl = document.getElementById('cutin-jp');
+      const enEl = document.getElementById('cutin-en');
+      const portEl = document.getElementById('cutin-portrait');
+      if (!overlay || !bar || !jpEl || !enEl || !portEl) return;
+
+      const gradients = {
+        water: 'from-transparent via-sky-700/95 to-transparent border-sky-300',
+        flame: 'from-transparent via-red-700/95 to-transparent border-amber-300',
+        thunder: 'from-transparent via-amber-600/95 to-transparent border-yellow-200',
+        beast: 'from-transparent via-emerald-700/95 to-transparent border-emerald-300',
+        demon: 'from-transparent via-purple-800/95 to-transparent border-fuchsia-300'
+      };
+
+      bar.className = `w-full py-4 sm:py-5 bg-gradient-to-r ${gradients[suit] || gradients.flame} border-y-2 shadow-2xl flex items-center justify-center gap-4 px-6 slash-banner`;
+      jpEl.textContent = jpText;
+      enEl.textContent = enText;
+      portEl.src = ArtEngine.cache[portraitKey] || ArtEngine.cache.tanjiro;
+
+      overlay.classList.remove('hidden');
+      clearTimeout(overlay._hideTimer);
+      overlay._hideTimer = setTimeout(() => {
+        overlay.classList.add('hidden');
+      }, 1050);
+    }
+
+    let particles = [];
+    function spawnElementBurst(suit = 'water', count = 30) {
+      const color = (SUITS[suit] || SUITS.water).particleColor;
+      const cx = window.innerWidth * 0.5;
+      const cy = window.innerHeight * 0.45;
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2 + Math.random() * 8;
+        particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 1,
+          size: 3 + Math.random() * 5,
+          color
+        });
+      }
+    }
+
+    function animateParticles() {
+      const canvas = document.getElementById('fx-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      function loop() {
+        if (canvas.width !== window.innerWidth || canvas.height !== window.innerHeight) {
+          canvas.width = window.innerWidth;
+          canvas.height = window.innerHeight;
+        }
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.12;
+          p.life -= 0.025;
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          ctx.globalAlpha = p.life;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    }
+
+    function animateBackdrop() {
+      const canvas = document.getElementById('bg-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const petals = Array.from({ length: 28 }, () => ({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        r: 2 + Math.random() * 3.5,
+        vy: 0.4 + Math.random() * 0.8,
+        vx: -0.3 + Math.random() * 0.6,
+        phase: Math.random() * Math.PI * 2
+      }));
+
+      function loop() {
+        if (canvas.width !== window.innerWidth || canvas.height !== window.innerHeight) {
+          canvas.width = window.innerWidth;
+          canvas.height = window.innerHeight;
+        }
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Glowing Wisteria & Ember Motes
+        petals.forEach(pt => {
+          pt.phase += 0.02;
+          pt.y += pt.vy;
+          pt.x += pt.vx + Math.sin(pt.phase) * 0.35;
+          if (pt.y > canvas.height + 10) {
+            pt.y = -10;
+            pt.x = Math.random() * canvas.width;
+          }
+          ctx.fillStyle = 'rgba(216, 180, 254, 0.22)';
+          ctx.beginPath();
+          ctx.ellipse(pt.x, pt.y, pt.r * 1.4, pt.r * 0.8, pt.phase, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    }
+
+    /**
+     * ============================================================================
+     * UI RENDERING & STATE SYNCHRONIZATION
+     * ============================================================================
+     */
+    function updateUI() {
+      const myIdx = getLocalPlayerIndex();
+      const human = gameState.players[myIdx];
+      const activePlayer = gameState.players[gameState.currentPlayerIndex];
+      const isMyTurn = isLocalPlayersTurn();
+
+      // Room Badge
+      const roomBadge = document.getElementById('room-badge');
+      if (roomBadge) {
+        if (gameState.isMultiplayer && gameState.roomCode) {
+          roomBadge.textContent = `🏯 Room: ${gameState.roomCode}`;
+          roomBadge.classList.remove('hidden');
+        } else {
+          roomBadge.classList.add('hidden');
+        }
+      }
+
+      // Turn Indicator
+      const turnEl = document.getElementById('turn-indicator');
+      if (turnEl && activePlayer) {
+        turnEl.textContent = isMyTurn
+          ? `⚔️ Your Turn • ${activePlayer.name}`
+          : `⏳ ${activePlayer.name}'s Turn...`;
+        turnEl.className = isMyTurn
+          ? 'px-3.5 py-1 rounded-full bg-amber-500/30 border border-amber-300 text-amber-100 text-xs sm:text-sm font-extrabold tracking-wide shadow'
+          : 'px-3.5 py-1 rounded-full bg-stone-800/90 border border-stone-600 text-stone-300 text-xs sm:text-sm font-bold tracking-wide';
+      }
+
+      // Direction & Stack Badges
+      const dirEl = document.getElementById('direction-badge');
+      if (dirEl) {
+        dirEl.textContent = gameState.direction === 1 ? '↻ Clockwise Flow' : '↺ Reverse Flow';
+      }
+      const stackEl = document.getElementById('stack-badge');
+      if (stackEl) {
+        if (gameState.drawStack > 0) {
+          stackEl.textContent = `🔥 +${gameState.drawStack} DRAW STACK!`;
+          stackEl.classList.remove('hidden');
+        } else {
+          stackEl.classList.add('hidden');
+        }
+      }
+
+      // Active Breathing Suit Badge
+      const suitBadge = document.getElementById('active-suit-badge');
+      const suitInfo = SUITS[gameState.activeSuit] || SUITS.water;
+      if (suitBadge) {
+        suitBadge.className = `absolute -top-3.5 px-3.5 py-0.5 rounded-full text-xs font-extrabold uppercase tracking-widest border shadow-md ${suitInfo.badgeClass}`;
+        suitBadge.textContent = `${suitInfo.icon} ${suitInfo.name} Breathing`;
+      }
+
+      // Deck Count & Discard Top Card
+      const deckCountEl = document.getElementById('deck-count');
+      if (deckCountEl) deckCountEl.textContent = `${gameState.deck.length} left`;
+
+      const discardSlot = document.getElementById('discard-slot');
+      const topCard = getTopCard();
+      if (discardSlot) {
+        discardSlot.innerHTML = topCard ? renderCardHTML(topCard, { size: 'pile' }) : '';
+      }
+
+      // Opponents Row
+      const oppContainer = document.getElementById('opponents-container');
+      if (oppContainer) {
+        const opponents = gameState.players
+          .map((p, idx) => ({ ...p, originalIdx: idx }))
+          .filter(p => p.originalIdx !== myIdx);
+
+        oppContainer.innerHTML = opponents.map(opp => {
+          const isTurn = opp.originalIdx === gameState.currentPlayerIndex;
+          const portraitSrc = ArtEngine.cache[opp.portraitKey] || ArtEngine.cache.kokushibo;
+          return `
+            <div class="flex items-center justify-between p-2.5 rounded-2xl bg-stone-950/85 border ${isTurn ? 'border-amber-400 shadow-[0_0_18px_rgba(250,204,21,0.3)]' : (opp.border || 'border-stone-800')} backdrop-blur-md transition">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <img src="${portraitSrc}" alt="${opp.name}" class="w-11 h-11 rounded-xl object-cover border border-amber-400/50 shrink-0" />
+                <div class="min-w-0">
+                  <div class="text-xs sm:text-sm font-extrabold text-white truncate flex items-center gap-1.5">
+                    <span>${opp.name}</span>
+                    ${opp.calledHinokami ? '<span class="px-1.5 py-0.5 rounded bg-red-600 text-[9px] font-black">HINOKAMI!</span>' : ''}
+                  </div>
+                  <div class="text-[11px] text-stone-400 font-semibold">
+                    Gauge: <span class="text-amber-300 font-bold">${opp.gauge}%</span>
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="px-2.5 py-1 rounded-xl bg-stone-900 border border-stone-700 text-xs font-black text-amber-200">
+                  🎴 ${opp.hand.length}
+                </span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Human Player Area
+      if (human) {
+        const humanPort = document.getElementById('human-portrait');
+        if (humanPort) humanPort.src = ArtEngine.cache[human.portraitKey] || ArtEngine.cache.tanjiro;
+
+        const gaugePct = document.getElementById('gauge-pct');
+        const gaugeBar = document.getElementById('gauge-bar');
+        if (gaugePct) gaugePct.textContent = `${human.gauge}%`;
+        if (gaugeBar) gaugeBar.style.width = `${human.gauge}%`;
+
+        const sunBtn = document.getElementById('btn-sun-breathing');
+        if (sunBtn) {
+          sunBtn.disabled = !isMyTurn || human.gauge < 100;
+          if (human.gauge >= 100) {
+            sunBtn.classList.add('hinokami-ready');
+          } else {
+            sunBtn.classList.remove('hinokami-ready');
+          }
+        }
+
+        const chainBtn = document.getElementById('btn-chain-mode');
+        if (chainBtn) {
+          chainBtn.textContent = gameState.chainMode ? '⛓️ Chain Mode: ON' : '⛓️ Chain Mode: OFF';
+          chainBtn.className = gameState.chainMode
+            ? 'px-3 py-2 rounded-xl bg-sky-500 text-stone-950 font-black text-xs sm:text-sm shadow-lg transition cursor-pointer'
+            : 'px-3 py-2 rounded-xl bg-sky-950/90 hover:bg-sky-900 border border-sky-400/60 text-sky-200 font-bold text-xs sm:text-sm transition cursor-pointer';
+        }
+
+        const execChainBtn = document.getElementById('btn-exec-chain');
+        if (execChainBtn) {
+          if (gameState.chainMode && gameState.selectedIndices.length > 0) {
+            execChainBtn.textContent = `⚔️ Unleash Chain (${gameState.selectedIndices.length})`;
+            execChainBtn.classList.remove('hidden');
+          } else {
+            execChainBtn.classList.add('hidden');
+          }
+        }
+
+        const hinokamiBtn = document.getElementById('btn-hinokami-call');
+        if (hinokamiBtn) {
+          if (human.hand.length <= 2 && !human.calledHinokami) {
+            hinokamiBtn.classList.remove('hidden');
+          } else {
+            hinokamiBtn.classList.add('hidden');
+          }
+        }
+
+        // Render Human Hand
+        const handContainer = document.getElementById('player-hand');
+        if (handContainer) {
+          const newlyDrawnSet = new Set(gameState.recentlyDrawnUids || []);
+          let dealCounter = 0;
+
+          handContainer.innerHTML = human.hand.map((card, idx) => {
+            const selected = gameState.selectedIndices.includes(idx);
+            const isNewlyDrawn = newlyDrawnSet.has(card.uid);
+            const dealDelay = isNewlyDrawn ? (dealCounter++) * 85 : 0;
+            let playable = isMyTurn && isCardPlayable(card);
+
+            if (gameState.chainMode && isMyTurn) {
+              if (gameState.selectedIndices.length === 0) {
+                playable = isCardPlayable(card);
+              } else {
+                const lastIdx = gameState.selectedIndices[gameState.selectedIndices.length - 1];
+                const lastCard = human.hand[lastIdx];
+                playable = selected || (
+                  card.type === 'number' &&
+                  lastCard &&
+                  lastCard.type === 'number' &&
+                  card.suit === lastCard.suit &&
+                  card.value === lastCard.value + 1
+                );
+              }
+            }
+
+            if (gameState.inspectMode) playable = true;
+
+            return renderCardHTML(card, {
+              playable,
+              selected,
+              isNewlyDrawn,
+              dealDelay,
+              onClick: `handleCardClick(${idx})`,
+              size: 'hand'
+            });
+          }).join('');
+
+          if (newlyDrawnSet.size > 0) {
+            setTimeout(() => {
+              gameState.recentlyDrawnUids = [];
+            }, 650);
+          }
+        }
+      }
+    }
+
+    // Boot everything once DOM & Assets are ready
+    window.addEventListener('DOMContentLoaded', () => {
+      ArtEngine.init();
+      animateBackdrop();
+      animateParticles();
+      startNewGame(3);
+    });
+  </script>
+</body>
+</html>

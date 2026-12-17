@@ -1,0 +1,6 @@
+{
+  "name": "Kimetsu no Card",
+  "description": "A clean, responsive tactical Demon Slayer card battle game with Total Concentration Breathing chains, Ukiyo-e visuals, and local Pass & Play.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
