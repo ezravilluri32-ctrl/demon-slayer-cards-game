@@ -53,6 +53,8 @@ android {
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
+      // Local build: separate package so it installs next to the AI Studio copy on the phone.
+      applicationIdSuffix = ".local"
     }
   }
   compileOptions {
