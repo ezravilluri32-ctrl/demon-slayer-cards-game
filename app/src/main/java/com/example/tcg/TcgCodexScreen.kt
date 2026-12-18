@@ -84,7 +84,7 @@ import kotlinx.coroutines.delay
 
 private enum class CodexFilter(val label: String) {
     ALL("All (34)"),
-    FEATURED("Infinity Art (20)"),
+    FEATURED("Infinity Art (34)"),
     HEROES("Heroes (16)"),
     VILLAINS("Villains (14)"),
     SUPPORT("Support (4)"),

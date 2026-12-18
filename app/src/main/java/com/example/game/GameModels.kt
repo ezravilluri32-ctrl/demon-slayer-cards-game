@@ -84,7 +84,12 @@ enum class CharacterId(
     GENYA("Genya Shinazugawa", "Demon Slayer", Color(0xFFA855F7), Color(0xFF7F1D1D), false),
     SANEMI("Sanemi Shinazugawa", "Wind Hashira", Color(0xFF4ADE80), Color(0xFF15803D), false),
     GYOMEI("Gyomei Himejima", "Stone Hashira", Color(0xFFD6D3D1), Color(0xFF78716C), false),
-    YORIICHI("Yoriichi Tsugikuni", "Sun Breathing", Color(0xFFFDE047), Color(0xFFEF4444), false)
+    YORIICHI("Yoriichi Tsugikuni", "Sun Breathing", Color(0xFFFDE047), Color(0xFFEF4444), false),
+    HAND_DEMON("Hand Demon", "Multiple Grasping Arms", Color(0xFFA3E635), Color(0xFF7E22CE), true),
+    KAGAYA("Kagaya Ubuyashiki", "Corps Leader", Color(0xFFF5B942), Color(0xFF7E22CE), false),
+    ENMU("Enmu", "Lower Moon 1", Color(0xFFFB7185), Color(0xFF312E81), true),
+    YUSHIRO("Yushiro", "Blindfold Charm", Color(0xFF86EFAC), Color(0xFF14532D), false),
+    UROKODAKI("Sakonji Urokodaki", "Water Trainer", Color(0xFF38BDF8), Color(0xFFDC2626), false)
 }
 
 enum class BattleMode(

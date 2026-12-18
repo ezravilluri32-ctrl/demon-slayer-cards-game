@@ -18,6 +18,8 @@ object DeckFactory {
             VillainSlot(4, "Gyokko • Upper 5", CharacterId.GYOKKO, "Water Prison Pot: Saps 15% rival gauge"),
             VillainSlot(5, "Douma • Upper 2", CharacterId.DOMA, "Rime Lotus: Chills 15% rival gauge"),
             VillainSlot(6, "Shinobu • Caprice", CharacterId.SHINOBU, "Butterfly Caprice: Saps 15% rival gauge"),
+            VillainSlot(7, "Urokodaki • Sagiri", CharacterId.UROKODAKI, "Tengu Blade: Saps 15% rival gauge"),
+            VillainSlot(8, "Yushiro • Talisman", CharacterId.YUSHIRO, "Blindfold Charm: Saps 15% rival gauge"),
             VillainSlot(9, "Giyu • 11th Form", CharacterId.GIYU, "Dead Calm: Saps 15% rival gauge")
         ),
         BreathingSuit.FLAME to listOf(
@@ -34,10 +36,12 @@ object DeckFactory {
             VillainSlot(3, "Kyogai • Drum", CharacterId.KYOGAI, "Drumming Room: +15% bonus gauge"),
             VillainSlot(4, "Kaigaku • Upper 6", CharacterId.KAIGAKU, "Black Lightning: Scorches 15% rival gauge"),
             VillainSlot(5, "Tengen • Musical Score", CharacterId.TENGEN, "Constant Resounding Slashes: +15% bonus gauge"),
+            VillainSlot(6, "Enmu • Lower 1", CharacterId.ENMU, "Mugen Sleep: +15% bonus gauge"),
             VillainSlot(7, "Nakime • Biwa", CharacterId.NAKIME, "Infinity Castle: +15% bonus gauge"),
             VillainSlot(8, "Zenitsu • Flaming God", CharacterId.ZENITSU, "Godspeed Strike: +15% bonus gauge")
         ),
         BreathingSuit.BEAST to listOf(
+            VillainSlot(1, "Hand Demon • Arms", CharacterId.HAND_DEMON, "Grasping Arms: Drains 15% rival gauge"),
             VillainSlot(2, "Yahaba • Arrows", CharacterId.YAHABA, "Koketsu Arrow: Drains 15% rival gauge"),
             VillainSlot(3, "Genya • Demon Eat", CharacterId.GENYA, "Demonic Transformation: Drains 15% rival gauge"),
             VillainSlot(4, "Gyomei • Stone", CharacterId.GYOMEI, "Volcanic Rock: Drains 15% rival gauge"),
@@ -110,6 +114,7 @@ object DeckFactory {
                         cardArtworkRes = artworkForCharacter(deflectChar)
                     )
                 )
+                val blitzChar = if (copy == 0) CharacterId.KYOGAI else null
                 deck.add(
                     GameCard(
                         uid = "card_${uidCounter++}",
@@ -117,11 +122,13 @@ object DeckFactory {
                         type = CardType.BLITZ,
                         badgeLabel = "BLZ",
                         title = if (copy == 0) "Kyogai Drum" else "Thunder Flash",
-                        characterArt = if (copy == 0) CharacterId.KYOGAI else null,
+                        characterArt = blitzChar,
                         villainPower = if (copy == 0) "Rapid Tsuzumi Skip" else null,
-                        lore = "Skip (20 UNO pts): Skips the next rival's turn immediately. In 1v1 duels, grants you another turn."
+                        lore = "Skip (20 UNO pts): Skips the next rival's turn immediately. In 1v1 duels, grants you another turn.",
+                        cardArtworkRes = artworkForCharacter(blitzChar)
                     )
                 )
+                val burnChar = if (copy == 0) CharacterId.DAKI else null
                 deck.add(
                     GameCard(
                         uid = "card_${uidCounter++}",
@@ -129,9 +136,10 @@ object DeckFactory {
                         type = CardType.BURN,
                         badgeLabel = "+2",
                         title = if (copy == 0) "Daki Obi Slash" else "Flame Tiger",
-                        characterArt = if (copy == 0) CharacterId.DAKI else null,
+                        characterArt = burnChar,
                         villainPower = if (copy == 0) "Eight-Layered Obi +2" else null,
-                        lore = "Draw Two (20 UNO pts): Next rival draws 2 & skips—unless Stacking is ON to pass +2/+4/Deflect."
+                        lore = "Draw Two (20 UNO pts): Next rival draws 2 & skips—unless Stacking is ON to pass +2/+4/Deflect.",
+                        cardArtworkRes = artworkForCharacter(burnChar)
                     )
                 )
             }
@@ -175,22 +183,38 @@ object DeckFactory {
                 )
             )
 
-            val isNezuko = c % 2 == 0
-            val wildChar = if (isNezuko) CharacterId.NEZUKO else CharacterId.TAMAYO
+            val wildChar = when {
+                c % 2 == 0 -> CharacterId.NEZUKO
+                c == 1 -> CharacterId.TAMAYO
+                else -> CharacterId.KAGAYA
+            }
+            val (wildTitle, wildPower, wildLore) = when (wildChar) {
+                CharacterId.NEZUKO -> Triple(
+                    "Nezuko Blood",
+                    "Exploding Blood Cleanse",
+                    "Wild (50 UNO pts): Play on any card to choose the next Breathing Style (and cleanse draw stacks when Stacking is ON)."
+                )
+                CharacterId.KAGAYA -> Triple(
+                    "Kagaya Blessing",
+                    "Wisteria Serenity",
+                    "Wild (50 UNO pts): Oyakata-sama shifts the Breathing Style to any element (and cleanses draw stacks when Stacking is ON)."
+                )
+                else -> Triple(
+                    "Tamayo Cleanse",
+                    "Blood Bewitchment",
+                    "Wild (50 UNO pts): Lady Tamayo's Bewitchment shifts the Breathing Style to any element (and cleanses stacks when ON)."
+                )
+            }
             deck.add(
                 GameCard(
                     uid = "card_${uidCounter++}",
                     suit = BreathingSuit.DEMON,
                     type = CardType.HASHIRA,
                     badgeLabel = "WILD",
-                    title = if (isNezuko) "Nezuko Blood" else "Tamayo Cleanse",
+                    title = wildTitle,
                     characterArt = wildChar,
-                    villainPower = if (isNezuko) "Exploding Blood Cleanse" else "Blood Bewitchment",
-                    lore = if (isNezuko) {
-                        "Wild (50 UNO pts): Play on any card to choose the next Breathing Style (and cleanse draw stacks when Stacking is ON)."
-                    } else {
-                        "Wild (50 UNO pts): Lady Tamayo's Bewitchment shifts the Breathing Style to any element (and cleanses stacks when ON)."
-                    },
+                    villainPower = wildPower,
+                    lore = wildLore,
                     cardArtworkRes = artworkForCharacter(wildChar)
                 )
             )
@@ -227,6 +251,20 @@ object DeckFactory {
         CharacterId.AKAZA -> R.drawable.card_art_akaza
         CharacterId.GYOMEI -> R.drawable.card_art_gyomei
         CharacterId.YORIICHI -> R.drawable.card_art_yoriichi
+        CharacterId.HAND_DEMON -> R.drawable.card_art_hand_demon
+        CharacterId.KYOGAI -> R.drawable.card_art_kyogai
+        CharacterId.KAGAYA -> R.drawable.card_art_kagaya
+        CharacterId.RUI -> R.drawable.card_art_rui
+        CharacterId.GYOKKO -> R.drawable.card_art_gyokko
+        CharacterId.RENGOKU -> R.drawable.card_art_rengoku
+        CharacterId.SUSAMARU, CharacterId.YAHABA -> R.drawable.card_art_susamaru_yahaba
+        CharacterId.DAKI, CharacterId.GYUTARO -> R.drawable.card_art_daki_gyutaro
+        CharacterId.TAMAYO -> R.drawable.card_art_tamayo
+        CharacterId.ENMU -> R.drawable.card_art_enmu
+        CharacterId.KAIGAKU -> R.drawable.card_art_kaigaku
+        CharacterId.HANTENGU -> R.drawable.card_art_hantengu
+        CharacterId.YUSHIRO -> R.drawable.card_art_yushiro
+        CharacterId.UROKODAKI -> R.drawable.card_art_urokodaki
         else -> null
     }
 }

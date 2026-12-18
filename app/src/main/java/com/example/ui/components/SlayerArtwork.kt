@@ -182,7 +182,7 @@ private fun DrawScope.drawCharacterEmblem(characterId: CharacterId) {
             drawCircle(ObsidianBg, w * 0.21f, Offset(cx, cy))
             drawCircle(CrimsonBlade.copy(alpha = 0.85f), w * 0.07f, Offset(cx, cy))
         }
-        CharacterId.NEZUKO, CharacterId.SHINOBU, CharacterId.TAMAYO -> {
+        CharacterId.NEZUKO, CharacterId.SHINOBU, CharacterId.TAMAYO, CharacterId.KAGAYA, CharacterId.YUSHIRO -> {
             val diamond = Path().apply {
                 moveTo(cx, h * 0.18f)
                 lineTo(w * 0.80f, cy)
