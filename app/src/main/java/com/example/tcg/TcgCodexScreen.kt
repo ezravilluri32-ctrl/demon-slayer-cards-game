@@ -1,5 +1,8 @@
 package com.example.tcg
 
+import android.annotation.SuppressLint
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -35,8 +38,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CollectionsBookmark
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
@@ -75,6 +80,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import com.example.R
 import com.example.game.BreathingSuit
 import com.example.game.StoryCodex
@@ -98,6 +104,12 @@ private enum class CodexFilter(val label: String) {
     LEGENDARY("Legendary")
 }
 
+private enum class CodexStage {
+    GALLERY,
+    CLASH,
+    POWER_THROW
+}
+
 @Composable
 fun TcgCodexScreen(
     onBackToDojo: () -> Unit
@@ -105,7 +117,7 @@ fun TcgCodexScreen(
     var selectedFilter by remember { mutableStateOf(CodexFilter.ALL) }
     var searchQuery by remember { mutableStateOf("") }
     var inspectedCard by remember { mutableStateOf<TcgCard?>(null) }
-    var clashMode by remember { mutableStateOf(false) }
+    var activeStage by remember { mutableStateOf(CodexStage.GALLERY) }
     var copiedBannerVisible by remember { mutableStateOf(false) }
 
     LaunchedEffect(copiedBannerVisible) {
@@ -118,7 +130,7 @@ fun TcgCodexScreen(
     BackHandler {
         when {
             inspectedCard != null -> inspectedCard = null
-            clashMode -> clashMode = false
+            activeStage != CodexStage.GALLERY -> activeStage = CodexStage.GALLERY
             else -> onBackToDojo()
         }
     }
@@ -174,7 +186,7 @@ fun TcgCodexScreen(
                     ) {
                         IconButton(
                             onClick = {
-                                if (clashMode) clashMode = false else onBackToDojo()
+                                if (activeStage != CodexStage.GALLERY) activeStage = CodexStage.GALLERY else onBackToDojo()
                             },
                             modifier = Modifier.testTag("codex_back_button")
                         ) {
@@ -186,14 +198,22 @@ fun TcgCodexScreen(
                         }
                         Column {
                             Text(
-                                text = if (clashMode) "TCG CLASH ARENA" else stringResource(R.string.title_codex).uppercase(),
+                                text = when (activeStage) {
+                                    CodexStage.GALLERY -> stringResource(R.string.title_codex).uppercase()
+                                    CodexStage.CLASH -> "TCG CLASH ARENA"
+                                    CodexStage.POWER_THROW -> "POWER CARD THROW"
+                                },
                                 style = MaterialTheme.typography.titleLarge,
                                 color = NichirinGold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = if (clashMode) "3:4 Collectible Card Duel" else stringResource(R.string.subtitle_codex),
+                                text = when (activeStage) {
+                                    CodexStage.GALLERY -> stringResource(R.string.subtitle_codex)
+                                    CodexStage.CLASH -> "3:4 Collectible Card Duel"
+                                    CodexStage.POWER_THROW -> "14 Breathing Style Canvas FX"
+                                },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -202,38 +222,79 @@ fun TcgCodexScreen(
                         }
                     }
 
-                    OutlinedButton(
-                        onClick = { clashMode = !clashMode },
-                        modifier = Modifier
-                            .height(40.dp)
-                            .testTag("toggle_clash_mode_button"),
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                        border = BorderStroke(1.dp, if (clashMode) WaterPrimary else NichirinGold.copy(alpha = 0.7f)),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = if (clashMode) WaterPrimary else NichirinGold
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.SportsKabaddi,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = if (clashMode) "Gallery" else stringResource(R.string.action_clash_duel),
-                            style = MaterialTheme.typography.labelMedium
-                        )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                activeStage = if (activeStage == CodexStage.CLASH) CodexStage.GALLERY else CodexStage.CLASH
+                            },
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("toggle_clash_mode_button"),
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                            border = BorderStroke(
+                                1.dp,
+                                if (activeStage == CodexStage.CLASH) WaterPrimary else NichirinGold.copy(alpha = 0.7f)
+                            ),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = if (activeStage == CodexStage.CLASH) WaterPrimary else NichirinGold
+                            )
+                        ) {
+                            Icon(
+                                imageVector = if (activeStage == CodexStage.CLASH) Icons.Rounded.CollectionsBookmark else Icons.Rounded.SportsKabaddi,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = if (activeStage == CodexStage.CLASH) "Gallery" else stringResource(R.string.action_clash_duel),
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                activeStage = if (activeStage == CodexStage.POWER_THROW) CodexStage.GALLERY else CodexStage.POWER_THROW
+                            },
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("toggle_power_throw_button"),
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                            border = BorderStroke(
+                                1.dp,
+                                if (activeStage == CodexStage.POWER_THROW) CrimsonBlade else NichirinGold.copy(alpha = 0.7f)
+                            ),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = if (activeStage == CodexStage.POWER_THROW) CrimsonBlade else NichirinGold
+                            )
+                        ) {
+                            Icon(
+                                imageVector = if (activeStage == CodexStage.POWER_THROW) Icons.Rounded.CollectionsBookmark else Icons.Rounded.Bolt,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = if (activeStage == CodexStage.POWER_THROW) "Gallery" else stringResource(R.string.action_power_throw),
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
                     }
                 }
             }
 
-            if (clashMode) {
-                TcgClashArena(
-                    onInspectCard = { inspectedCard = it },
-                    modifier = Modifier.weight(1f)
-                )
-            } else {
+            when (activeStage) {
+                CodexStage.CLASH -> {
+                    TcgClashArena(
+                        onInspectCard = { inspectedCard = it },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                CodexStage.POWER_THROW -> {
+                    PowerThrowStageView(modifier = Modifier.weight(1f))
+                }
+                CodexStage.GALLERY -> {
                 // Search & Filter Bar
                 Column(
                     modifier = Modifier
@@ -314,6 +375,7 @@ fun TcgCodexScreen(
                             onClick = { inspectedCard = card }
                         )
                     }
+                }
                 }
             }
         }
@@ -951,4 +1013,22 @@ private fun TcgClashArena(
             }
         }
     }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+private fun PowerThrowStageView(modifier: Modifier = Modifier) {
+    AndroidView(
+        modifier = modifier.fillMaxWidth(),
+        factory = { context ->
+            WebView(context).apply {
+                setBackgroundColor(android.graphics.Color.parseColor("#040508"))
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                settings.allowFileAccess = true
+                webViewClient = WebViewClient()
+                loadUrl("file:///android_asset/power_card_throw.html")
+            }
+        }
+    )
 }

@@ -50,6 +50,7 @@
     <string name="subtitle_codex">34 Collectible 3:4 Trading Cards &amp; Master Prompts</string>
     <string name="action_copy_prompt">Copy Master Prompt</string>
     <string name="action_clash_duel">TCG Clash</string>
+    <string name="action_power_throw">Power Throw</string>
     <string name="action_back_to_dojo">Back to Dojo</string>
     <string name="title_plus_four_challenge">Moon +4 Bluff Challenge</string>
     <string name="action_challenge_bluff">Challenge Bluff!</string>
