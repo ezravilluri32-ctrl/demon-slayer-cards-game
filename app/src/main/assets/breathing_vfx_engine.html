@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Kimetsu no Card: Total Concentration — Breathing VFX Engine</title>
+  <style>
+    /* =======================================================================
+       1. BOARD & OVERLAY STYLES + CSS KEYFRAMES (Screen Shake & Banner)
+       ======================================================================= */
+    :root {
+      --bg-obsidian: #07080d;
+      --surface-lacquer: #12141e;
+      --gold: #f5b942;
+      --crimson: #e11d48;
+      --parchment: #f8f1e5;
+      --muted: #9ca3af;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 35%, #171526 0%, #090a10 62%, #040507 100%);
+      color: var(--parchment);
+      font-family: "Trebuchet MS", "Segoe UI", system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Game Board Wrapper (target of screen-shake classes) */
+    #game-board {
+      position: relative;
+      width: 100%;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 12px 14px;
+      gap: 10px;
+      transform-origin: center center;
+    }
+
+    /* Screen Shake Classes */
+    .vfx-shake-light {
+      animation: vfxShakeLight 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    .vfx-shake-heavy {
+      animation: vfxShakeHeavy 0.48s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    .vfx-thud-stone {
+      animation: vfxThudStone 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes vfxShakeLight {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      20% { transform: translate3d(-5px, 3px, 0); }
+      40% { transform: translate3d(5px, -3px, 0); }
+      60% { transform: translate3d(-3px, 2px, 0); }
+      80% { transform: translate3d(2px, -1px, 0); }
+    }
+
+    @keyframes vfxShakeHeavy {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      14% { transform: translate3d(-10px, -6px, 0) scale(1.016); }
+      28% { transform: translate3d(10px, 7px, 0) scale(1.012); }
+      44% { transform: translate3d(-8px, 5px, 0) scale(1.008); }
+      62% { transform: translate3d(7px, -5px, 0); }
+      80% { transform: translate3d(-4px, 3px, 0); }
+    }
+
+    @keyframes vfxThudStone {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      15% { transform: translate3d(0, 16px, 0) scale(0.985); }
+      30% { transform: translate3d(-7px, -8px, 0) scale(1.015); }
+      48% { transform: translate3d(6px, 9px, 0); }
+      68% { transform: translate3d(-4px, -4px, 0); }
+      84% { transform: translate3d(2px, 3px, 0); }
+    }
+
+    /* Drop-In Transparent Full-Viewport VFX Canvas Overlay */
+    #breathing-vfx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* DOM Layer for 3D Flying Card & Stylized Form-Name Banner */
+    #breathing-vfx-dom {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10000;
+      overflow: hidden;
+      perspective: 900px;
+    }
+
+    .vfx-flying-card {
+      position: fixed;
+      left: 0;
+      top: 0;
+      border-radius: 12px;
+      border: 2.5px solid #000;
+      outline: 2px solid var(--gold);
+      background: linear-gradient(155deg, #1b1d2b, #090a10);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 6px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.85), 0 0 22px var(--vfx-glow, rgba(245, 185, 66, 0.7));
+      transform-style: preserve-3d;
+      will-change: transform, opacity;
+    }
+
+    .vfx-flying-card .fly-badge {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: var(--vfx-color, var(--gold));
+      text-shadow: 0 0 10px var(--vfx-glow, var(--gold));
+    }
+
+    .vfx-flying-card .fly-kanji {
+      font-size: 16px;
+      font-weight: 900;
+      color: #fff;
+      margin-top: 4px;
+    }
+
+    /* Stylized Kanji / Form-Name Flash Banner */
+    .vfx-form-banner {
+      position: fixed;
+      left: 50%;
+      top: 24%;
+      transform: translate(-50%, -50%) scaleX(0.4) skewX(-10deg);
+      opacity: 0;
+      padding: 10px 28px;
+      background: linear-gradient(90deg, rgba(6, 7, 11, 0), rgba(8, 10, 16, 0.96) 14%, rgba(20, 17, 29, 0.97) 50%, rgba(8, 10, 16, 0.96) 86%, rgba(6, 7, 11, 0));
+      border-top: 2.5px solid var(--vfx-color, var(--gold));
+      border-bottom: 2.5px solid var(--vfx-color, var(--gold));
+      box-shadow: 0 0 28px var(--vfx-glow, rgba(245, 185, 66, 0.55));
+      text-align: center;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .vfx-form-banner.active {
+      animation: vfxBannerFlash 0.88s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes vfxBannerFlash {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scaleX(0.35) skewX(-10deg);
+      }
+      16% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scaleX(1.04) skewX(-10deg);
+      }
+      76% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scaleX(1) skewX(-10deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -58%) scaleX(1.08) skewX(-10deg);
+      }
+    }
+
+    .vfx-banner-kanji {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 3px;
+      color: var(--vfx-color, var(--gold));
+      text-shadow: 0 0 10px var(--vfx-glow, var(--gold));
+      margin-bottom: 2px;
+    }
+
+    .vfx-banner-title {
+      font-family: "Georgia", "Palatino Linotype", serif;
+      font-size: clamp(16px, 4.4vw, 22px);
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: #fff;
+      text-shadow: 0 2px 0 #000, 0 0 16px var(--vfx-color, var(--gold));
+    }
+
+    /* Demo Game Board UI */
+    .board-header {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: rgba(14, 16, 24, 0.9);
+      border: 1.5px solid rgba(245, 185, 66, 0.4);
+      border-radius: 14px;
+      padding: 8px 12px;
+    }
+
+    .header-title {
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.9px;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    .header-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .chip-toggle {
+      appearance: none;
+      border: 1.5px solid var(--gold);
+      background: rgba(20, 23, 35, 0.95);
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .chip-toggle.on {
+      background: var(--gold);
+      color: #07080d;
+    }
+
+    .arena-table {
+      position: relative;
+      width: 100%;
+      max-width: 720px;
+      flex: 1;
+      min-height: 250px;
+      border-radius: 20px;
+      border: 2px solid #241d14;
+      background: radial-gradient(circle at 50% 45%, rgba(44, 24, 48, 0.45), rgba(10, 12, 18, 0.92) 72%);
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 14px;
+    }
+
+    /* Center Discard Pile (targetEl) */
+    .discard-slot {
+      width: 92px;
+      height: 132px;
+      border-radius: 12px;
+      border: 2.5px solid #000;
+      outline: 2px solid var(--gold);
+      background: linear-gradient(155deg, #1b1e2e, #0b0c12);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.85), 0 0 18px rgba(245, 185, 66, 0.25);
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    .discard-slot .slot-tag {
+      font-size: 9px;
+      letter-spacing: 1.2px;
+      color: var(--gold);
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .discard-slot .slot-style {
+      font-size: 13px;
+      font-weight: 900;
+      margin-top: 6px;
+      color: #fff;
+    }
+
+    .discard-slot .slot-form {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* Player Hand Origin Card (startEl) */
+    .player-origin-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .hand-card-origin {
+      width: 78px;
+      height: 110px;
+      border-radius: 11px;
+      border: 2px solid #000;
+      outline: 2px solid rgba(245, 185, 66, 0.75);
+      background: linear-gradient(160deg, #181a28, #08090e);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 6px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.8);
+      transition: transform 0.15s ease;
+    }
+
+    .hand-card-origin:hover {
+      transform: translateY(-4px);
+    }
+
+    .hand-card-origin .origin-label {
+      font-size: 10px;
+      font-weight: 900;
+      color: var(--gold);
+    }
+
+    .hand-card-origin .origin-sub {
+      font-size: 9px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* 14-Button Interactive Test Toolbar */
+    .test-toolbar {
+      width: 100%;
+      max-width: 720px;
+      background: rgba(14, 16, 24, 0.94);
+      border: 1.5px solid rgba(245, 185, 66, 0.45);
+      border-radius: 16px;
+      padding: 10px;
+    }
+
+    .toolbar-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.7px;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    .toolbar-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 6px;
+    }
+
+    .vfx-test-btn {
+      appearance: none;
+      border: 1.5px solid #000;
+      outline: 1.5px solid var(--btn-accent, var(--gold));
+      background: rgba(20, 23, 33, 0.96);
+      color: var(--parchment);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 8px 6px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+      transition: transform 0.1s ease, background 0.12s ease;
+    }
+
+    .vfx-test-btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--btn-accent, var(--gold));
+      box-shadow: 0 0 8px var(--btn-accent, var(--gold));
+    }
+  </style>
+</head>
+<body>
+  <div id="game-board">
+    <div class="board-header">
+      <div>
+        <div class="header-title">Kimetsu no Card: Total Concentration</div>
+        <div class="header-sub">Modular Breathing VFX Engine • Drop-in Overlay</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button class="chip-toggle on" id="deadCalmToggle" title="Toggle Water 11th Form Dead Calm">Water: Dead Calm</button>
+        <button class="chip-toggle on" id="sfxToggle">SFX: On</button>
+      </div>
+    </div>
+
+    <div class="arena-table">
+      <div class="header-sub" style="letter-spacing:1.2px;text-transform:uppercase;">Center Discard Pile</div>
+
+      <div class="discard-slot" id="discard-pile">
+        <div class="slot-tag">Discard Pile</div>
+        <div class="slot-style" id="discardStyleName">Sun Breathing</div>
+        <div class="slot-form" id="discardFormName">Hinokami Kagura</div>
+      </div>
+
+      <div class="player-origin-row">
+        <div class="hand-card-origin" id="player-hand-card" title="Click to throw current style">
+          <div class="origin-label">PLAYER CARD</div>
+          <div class="origin-sub" id="originCardSub">Tap any style below</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 14-Button Interactive Preview Toolbar -->
+    <div class="test-toolbar">
+      <div class="toolbar-head">
+        <span>Preview All 14 Breathing Styles</span>
+        <span style="color:var(--muted);font-weight:700;font-size:10px;">60fps Canvas + Web Audio</span>
+      </div>
+      <div class="toolbar-grid" id="toolbarGrid"></div>
+    </div>
+  </div>
+
+  <!-- Drop-In Transparent Full-Viewport VFX Layer -->
+  <canvas id="breathing-vfx-canvas" aria-hidden="true"></canvas>
+  <div id="breathing-vfx-dom" aria-hidden="true">
+    <div class="vfx-form-banner" id="vfx-form-banner">
+      <div class="vfx-banner-kanji" id="vfx-banner-kanji">日の呼吸</div>
+      <div class="vfx-banner-title" id="vfx-banner-title">SUN BREATHING • HINOKAMI KAGURA</div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // =====================================================================
+      // 1. DROP-IN BREATHING STYLE CONFIGS & WEB AUDIO SYNTH SFX
+      // =====================================================================
+      const STYLE_CONFIG = {
+        sun: {
+          title: "SUN BREATHING",
+          defaultForm: "HINOKAMI KAGURA",
+          kanji: "日の呼吸 • ヒノカミ神楽",
+          color: "#fbbf24",
+          secondary: "#ef4444",
+          glow: "rgba(251, 146, 60, 0.78)",
+          shakeClass: "vfx-shake-heavy",
+          durationMs: 1020,
+          sfx: ["whoosh", "crackle"]
+        },
+        moon: {
+          title: "MOON BREATHING",
+          defaultForm: "DARK MOON, EVENING PALACE",
+          kanji: "月の呼吸 • 壱ノ型",
+          color: "#a855f7",
+          secondary: "#e9d5ff",
+          glow: "rgba(168, 85, 247, 0.76)",
+          shakeClass: "vfx-shake-light",
+          durationMs: 980,
+          sfx: ["whoosh", "chime"]
+        },
+        water: {
+          title: "WATER BREATHING",
+          defaultForm: "STRIKING TIDE",
+          kanji: "水の呼吸 • 拾壱ノ型",
+          color: "#38bdf8",
+          secondary: "#e0f2fe",
+          glow: "rgba(56, 189, 248, 0.75)",
+          shakeClass: "vfx-shake-light",
+          durationMs: 940,
+          sfx: ["whoosh", "chime"]
+        },
+        flame: {
+          title: "FLAME BREATHING",
+          defaultForm: "NINTH FORM: RENGOKU",
+          kanji: "炎の呼吸 • 玖ノ型 煉獄",
+          color: "#f97316",
+          secondary: "#dc2626",
+          glow: "rgba(249, 115, 22, 0.8)",
+          shakeClass: "vfx-shake-heavy",
+          durationMs: 980,
+          sfx: ["whoosh", "crackle", "rumble"]
+        },
+        thunder: {
+          title: "THUNDER BREATHING",
+          defaultForm: "THUNDERCLAP AND FLASH",
+          kanji: "雷の呼吸 • 壱ノ型 霹靂一閃",
+          color: "#facc15",
+          secondary: "#22d3ee",
+          glow: "rgba(250, 204, 21, 0.85)",
+          shakeClass: "vfx-shake-heavy",
+          durationMs: 880,
+          hitstopMs: 80,
+          sfx: ["thunderclap"]
+        },
+        wind: {
+          title: "WIND BREATHING",
+          defaultForm: "DUST WHIRLWIND CUTTER",
+          kanji: "風の呼吸 • 壱ノ型",
+          color: "#4ade80",
+          secondary: "#ecfdf5",
+          glow: "rgba(74, 222, 128, 0.72)",
+          shakeClass: "vfx-shake-light",
+          durationMs: 900,
+          sfx: ["whoosh"]
+        },
+        stone: {
+          title: "STONE BREATHING",
+          defaultForm: "VOLCANIC ROCK, RAPID CONQUEST",
+          kanji: "岩の呼吸 • 伍ノ型 瓦輪刑部",
+          color: "#d97706",
+          secondary: "#a8a29e",
+          glow: "rgba(217, 119, 6, 0.76)",
+          shakeClass: "vfx-thud-stone",
+          durationMs: 1080,
+          sfx: ["rumble"]
+        },
+        mist: {
+          title: "MIST BREATHING",
+          defaultForm: "OBSCURING CLOUDS",
+          kanji: "霞の呼吸 • 漆ノ型 朧",
+          color: "#a5f3fc",
+          secondary: "#f8fafc",
+          glow: "rgba(165, 243, 252, 0.7)",
+          shakeClass: "vfx-shake-light",
+          durationMs: 960,
+          sfx: ["whoosh", "chime"]
+        },
+        serpent: {
+          title: "SERPENT BREATHING",
+          defaultForm: "WINDING SERPENT SLASH",
+          kanji: "蛇の呼吸 • 壱ノ型 委蛇斬り",
+          color: "#818cf8",
+          secondary: "#ffffff",
+          glow: "rgba(129, 140, 248, 0.75)",
+          shakeClass: "vfx-shake-light",
+          durationMs: 920,
+          sfx: ["whoosh"]
+        },
+        flower: {
+          title: "FLOWER BREATHING",
+          defaultForm: "EQUINOCTIAL VERMILION EYE",
+          kanji: "花の呼吸 • 終ノ型 彼岸朱眼",
+          color: "#f9a8d4",
+          secondary: "#ffffff",
+          glow: "rgba(249, 168, 212, 0.75)",
+          shakeClass: "",
+          durationMs: 960,
+          sfx: ["chime", "whoosh"]
+        },
+        insect: {
+          title: "INSECT BREATHING",
+          defaultForm: "BUTTERFLY DANCE: CAPRICE",
+          kanji: "蟲の呼吸 • 蝶ノ舞 戯れ",
+          color: "#c084fc",
+          secondary: "#e9d5ff",
+          glow: "rgba(192, 132, 252, 0.75)",
+          shakeClass: "vfx-shake-light",
+          durationMs: 920,
+          sfx: ["chime"]
+        },
+        love: {
+          title: "LOVE BREATHING",
+          defaultForm: "SHIVERS OF FIRST LOVE",
+          kanji: "恋の呼吸 • 壱ノ型 初恋のわななき",
+          color: "#ec4899",
+          secondary: "#fda4af",
+          glow: "rgba(236, 72, 153, 0.78)",
+          shakeClass: "vfx-shake-light",
+          durationMs: 940,
+          sfx: ["whoosh", "chime"]
+        },
+        sound: {
+          title: "SOUND BREATHING",
+          defaultForm: "CONSTANT RESOUNDING SLASHES",
+          kanji: "音の呼吸 • 伍ノ型 鳴弦奏々",
+          color: "#fbbf24",
+          secondary: "#f97316",
+          glow: "rgba(251, 146, 60, 0.8)",
+          shakeClass: "vfx-shake-heavy",
+          durationMs: 1020,
+          sfx: ["chime", "thunderclap"]
+        },
+        beast: {
+          title: "BEAST BREATHING",
+          defaultForm: "THIRD FANG: DEVOUR",
+          kanji: "獣の呼吸 • 参ノ牙 喰い裂き",
+          color: "#2563eb",
+          secondary: "#f8fafc",
+          glow: "rgba(37, 99, 235, 0.78)",
+          shakeClass: "vfx-shake-heavy",
+          durationMs: 840,
+          sfx: ["whoosh", "crackle"]
+        }
+      };
+
+      const SoundFX = {
+        enabled: true,
+        ctx: null,
+        ensureCtx() {
+          if (!this.enabled) return null;
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (!AudioCtx) return null;
+              this.ctx = new AudioCtx();
+            }
+            if (this.ctx.state === "suspended") {
+              this.ctx.resume().catch(() => {});
+            }
+            return this.ctx.state === "running" ? this.ctx : null;
+          } catch (_) {
+            return null;
+          }
+        },
+        play(type) {
+          const ctx = this.ensureCtx();
+          if (!ctx) return; // Fail silently if audio is locked
+          try {
+            const now = ctx.currentTime;
+            if (type === "whoosh") {
+              this.noiseSweep(ctx, now, 0.28, 320, 1450, 0.16);
+            } else if (type === "crackle") {
+              this.noiseSweep(ctx, now + 0.04, 0.22, 1800, 420, 0.14);
+            } else if (type === "thunderclap") {
+              this.noiseSweep(ctx, now, 0.16, 2600, 160, 0.26);
+              this.tone(ctx, "sawtooth", now, 0.34, 130, 38, 0.2);
+            } else if (type === "chime") {
+              this.tone(ctx, "sine", now, 0.38, 980, 1480, 0.11);
+              this.tone(ctx, "triangle", now + 0.06, 0.34, 1320, 1760, 0.07);
+            } else if (type === "rumble") {
+              this.tone(ctx, "sine", now, 0.48, 95, 34, 0.24);
+            }
+          } catch (_) {
+            // Silent fallback
+          }
+        },
+        tone(ctx, wave, start, dur, f1, f2, gainVal) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = wave;
+          osc.frequency.setValueAtTime(f1, start);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, f2), start + dur);
+          gain.gain.setValueAtTime(gainVal, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + dur);
+        },
+        noiseSweep(ctx, start, dur, f1, f2, gainVal) {
+          const bufSize = Math.floor(ctx.sampleRate * dur);
+          const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          const filter = ctx.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.frequency.setValueAtTime(f1, start);
+          filter.frequency.exponentialRampToValueAtTime(f2, start + dur);
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(gainVal, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          src.start(start);
+        }
+      };
+
+      // =====================================================================
+      // 2. BOUNDED PARTICLE POOL (Capped at 220 for locked 60fps on laptops)
+      // =====================================================================
+      const MAX_PARTICLES = 220;
+      const pool = Array.from({ length: MAX_PARTICLES }, () => ({
+        active: false,
+        x: 0, y: 0, vx: 0, vy: 0, ax: 0, ay: 0,
+        size: 4, life: 0, maxLife: 0.7,
+        color: "#ffffff", kind: "dot", rot: 0, vrot: 0, alpha: 1
+      }));
+      let poolCursor = 0;
+
+      function clearParticles() {
+        for (let i = 0; i < MAX_PARTICLES; i++) pool[i].active = false;
+      }
+
+      function spawnParticle(x, y, vx, vy, ax, ay, size, maxLife, color, kind, rot = 0, vrot = 0) {
+        for (let n = 0; n < MAX_PARTICLES; n++) {
+          const idx = (poolCursor + n) % MAX_PARTICLES;
+          const p = pool[idx];
+          if (!p.active) {
+            poolCursor = (idx + 1) % MAX_PARTICLES;
+            p.active = true;
+            p.x = x; p.y = y;
+            p.vx = vx; p.vy = vy;
+            p.ax = ax; p.ay = ay;
+            p.size = size;
+            p.life = 0;
+            p.maxLife = maxLife;
+            p.color = color;
+            p.kind = kind;
+            p.rot = rot;
+            p.vrot = vrot;
+            p.alpha = 1;
+            return;
+          }
+        }
+      }
+
+      function updateParticles(dt) {
+        const damp = Math.pow(0.95, dt * 60);
+        for (let i = 0; i < MAX_PARTICLES; i++) {
+          const p = pool[i];
+          if (!p.active) continue;
+          p.life += dt;
+          if (p.life >= p.maxLife) {
+            p.active = false;
+            continue;
+          }
+          p.vx = (p.vx + p.ax * dt) * damp;
+          p.vy = (p.vy + p.ay * dt) * damp;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rot += p.vrot * dt;
+          p.alpha = 1 - p.life / p.maxLife;
+        }
+      }
+
+      function drawParticles(ctx) {
+        for (let i = 0; i < MAX_PARTICLES; i++) {
+          const p = pool[i];
+          if (!p.active || p.alpha <= 0.01) continue;
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.strokeStyle = p.color;
+
+          switch (p.kind) {
+            case "dot":
+            case "ember":
+              ctx.beginPath();
+              ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+              ctx.fill();
+              break;
+            case "spark":
+              ctx.lineWidth = Math.max(1.5, p.size * 0.35);
+              ctx.beginPath();
+              ctx.moveTo(-p.size * 1.8, 0);
+              ctx.lineTo(p.size * 1.8, 0);
+              ctx.stroke();
+              break;
+            case "petal":
+            case "leaf":
+              ctx.beginPath();
+              ctx.ellipse(0, 0, p.size * 1.4, p.size * 0.65, 0, 0, Math.PI * 2);
+              ctx.fill();
+              break;
+            case "rock":
+              ctx.strokeStyle = "#1c1917";
+              ctx.lineWidth = 1.5;
+              ctx.beginPath();
+              ctx.moveTo(-p.size, -p.size * 0.5);
+              ctx.lineTo(p.size * 0.6, -p.size);
+              ctx.lineTo(p.size, p.size * 0.6);
+              ctx.lineTo(-p.size * 0.5, p.size);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+              break;
+            case "mist":
+              ctx.globalAlpha = p.alpha * 0.35;
+              ctx.beginPath();
+              ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+              ctx.fill();
+              break;
+            case "butterfly": {
+              const flap = 0.4 + 0.6 * Math.abs(Math.sin(p.life * 20));
+              ctx.beginPath();
+              ctx.ellipse(-p.size * 0.55 * flap, 0, p.size * 0.7 * flap, p.size * 0.55, -0.35, 0, Math.PI * 2);
+              ctx.ellipse(p.size * 0.55 * flap, 0, p.size * 0.7 * flap, p.size * 0.55, 0.35, 0, Math.PI * 2);
+              ctx.fill();
+              break;
+            }
+            case "heart": {
+              const s = p.size * 0.9;
+              ctx.beginPath();
+              ctx.moveTo(0, s * 0.45);
+              ctx.bezierCurveTo(-s * 1.1, -s * 0.35, -s * 0.6, -s * 1.25, 0, -s * 0.45);
+              ctx.bezierCurveTo(s * 0.6, -s * 1.25, s * 1.1, -s * 0.35, 0, s * 0.45);
+              ctx.fill();
+              break;
+            }
+            case "crescent":
+              ctx.beginPath();
+              ctx.arc(0, 0, p.size, -0.95, 0.95, false);
+              ctx.arc(-p.size * 0.35, 0, p.size * 0.78, 0.95, -0.95, true);
+              ctx.closePath();
+              ctx.fill();
+              break;
+          }
+          ctx.restore();
+        }
+      }
+
+      // =====================================================================
+      // 3. 14 BREATHING STYLE RENDER FUNCTIONS + DISPATCHER
+      // =====================================================================
+      const StyleEffects = {
+        sun(ctx, t, origin, target, cfg, state) {
+          const alpha = t < 0.78 ? 1 : (1 - t) / 0.22;
+          ctx.save();
+          ctx.translate(target.x, target.y);
+          ctx.globalAlpha = alpha;
+
+          // Radiating heatwave distortion rings
+          for (let r = 0; r < 3; r++) {
+            const rt = (t * 1.4 - r * 0.2);
+            if (rt > 0 && rt < 1) {
+              ctx.strokeStyle = r % 2 === 0 ? "#fef08a" : cfg.secondary;
+              ctx.lineWidth = 4 * (1 - rt);
+              ctx.beginPath();
+              ctx.arc(0, 0, 26 + rt * 155, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          }
+
+          // Swirling ribbons of golden-white & crimson solar fire halo
+          ctx.shadowColor = cfg.color;
+          ctx.shadowBlur = 22;
+          for (let ring = 0; ring < 2; ring++) {
+            ctx.strokeStyle = ring === 0 ? "#fff7ed" : cfg.secondary;
+            ctx.lineWidth = ring === 0 ? 7 : 10;
+            ctx.beginPath();
+            const baseR = 52 + t * 58 + ring * 10;
+            ctx.arc(0, 0, baseR, t * 5 + ring * 2, t * 5 + ring * 2 + Math.PI * 1.45);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          once(state, 0, 0.02, () => {
+            for (let i = 0; i < 42; i++) {
+              const a = (i / 42) * Math.PI * 2;
+              const sp = 120 + (i % 5) * 45;
+              spawnParticle(target.x, target.y, Math.cos(a) * sp, Math.sin(a) * sp, 0, -45, 3.8, 0.85, i % 2 === 0 ? cfg.color : cfg.secondary, "ember");
+            }
+          });
+        },
+
+        moon(ctx, t, origin, target, cfg, state) {
+          const alpha = t < 0.8 ? 1 : (1 - t) / 0.2;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+
+          // Deep violet-indigo crescent slashes sweeping diagonally across viewport
+          for (let s = 0; s < 4; s++) {
+            const p = Math.min(1, Math.max(0, (t - s * 0.1) * 2.4));
+            if (p <= 0) continue;
+            ctx.save();
+            ctx.translate(target.x + (s - 1.5) * 32, target.y + (s - 1.5) * 22);
+            ctx.rotate(-0.65 + s * 0.28);
+            ctx.strokeStyle = s % 2 === 0 ? cfg.secondary : cfg.color;
+            ctx.shadowColor = cfg.color;
+            ctx.shadowBlur = 18;
+            ctx.lineWidth = 7 * (1 - t * 0.35);
+            ctx.beginPath();
+            ctx.arc(0, 0, 120, -1.2, -1.2 + p * 2.4);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Orbiting miniature glowing moon blades
+          ctx.translate(target.x, target.y);
+          for (let i = 0; i < 8; i++) {
+            const a = t * 6.5 + (i * Math.PI * 2) / 8;
+            const r = 46 + t * 78;
+            ctx.save();
+            ctx.rotate(a);
+            ctx.translate(r, 0);
+            ctx.fillStyle = cfg.secondary;
+            ctx.beginPath();
+            ctx.arc(0, 0, 11, -1.1, 1.1);
+            ctx.arc(-5, 0, 9, 1.1, -1.1, true);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+          ctx.restore();
+
+          once(state, 0, 0.04, () => {
+            for (let i = 0; i < 28; i++) {
+              const a = (i / 28) * Math.PI * 2;
+              spawnParticle(target.x, target.y, Math.cos(a) * 165, Math.sin(a) * 165, 0, 0, 10, 0.8, i % 2 === 0 ? cfg.color : "#312e81", i % 3 === 0 ? "mist" : "crescent", a, 6);
+            }
+          });
+        },
+
+        water(ctx, t, origin, target, cfg, state) {
+          // 11th Form: Dead Calm -> Freeze particles briefly & expand glassy ripple clearing all particles
+          if (state.isDeadCalm) {
+            ctx.save();
+            ctx.translate(target.x, target.y);
+            if (t < 0.24) {
+              // Brief stillness freeze tint
+              ctx.fillStyle = "rgba(186, 230, 253, 0.14)";
+              ctx.fillRect(-target.x, -target.y, state.vw, state.vh);
+            }
+            const rt = Math.max(0, (t - 0.18) / 0.82);
+            if (rt > 0) {
+              once(state, 2, 0.22, () => clearParticles());
+              ctx.strokeStyle = "#e0f2fe";
+              ctx.shadowColor = cfg.color;
+              ctx.shadowBlur = 22;
+              ctx.lineWidth = 6 * (1 - rt * 0.7);
+              ctx.beginPath();
+              ctx.arc(0, 0, 16 + rt * Math.max(state.vw, state.vh) * 0.65, 0, Math.PI * 2);
+              ctx.stroke();
+
+              ctx.strokeStyle = cfg.color;
+              ctx.lineWidth = 2.5 * (1 - rt);
+              ctx.beginPath();
+              ctx.arc(0, 0, 8 + rt * 190, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            ctx.restore();
+            return;
+          }
+
+          // Standard Water Breathing: Ukiyo-e ocean wave crash & white foam curls
+          const alpha = t < 0.78 ? 1 : (1 - t) / 0.22;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          for (let side = -1; side <= 1; side += 2) {
+            const crestX = target.x + side * (1 - Math.min(1, t * 1.45)) * 220;
+            ctx.strokeStyle = cfg.color;
+            ctx.shadowColor = cfg.color;
+            ctx.shadowBlur = 16;
+            ctx.lineWidth = 14 * (1 - t * 0.4);
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(crestX + side * 140, target.y + 70);
+            ctx.quadraticCurveTo(crestX, target.y - 80, target.x, target.y + 10);
+            ctx.stroke();
+
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(crestX - side * 12, target.y - 18, 22, 0, Math.PI * 1.4);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          once(state, 0, 0.03, () => {
+            for (let i = 0; i < 40; i++) {
+              const a = (i / 40) * Math.PI * 2;
+              const sp = 110 + (i % 5) * 40;
+              spawnParticle(target.x, target.y, Math.cos(a) * sp, Math.sin(a) * sp - 40, 0, 220, 4.5, 0.85, i % 2 === 0 ? cfg.color : "#ffffff", "dot");
+            }
+          });
+        },
+
+        flame(ctx, t, origin, target, cfg, state) {
+          const alpha = t < 0.78 ? 1 : (1 - t) / 0.22;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.lineCap = "round";
+
+          // Aggressive upward torrent of crimson, orange, & white-hot fire streaks
+          for (let i = -3; i <= 3; i++) {
+            const p = Math.min(1, t * 2.1);
+            const sx = target.x + i * 24;
+            const sy = target.y + 95;
+            const ey = sy - p * (190 + (3 - Math.abs(i)) * 35);
+            ctx.strokeStyle = Math.abs(i) <= 1 ? "#fff7ed" : (i % 2 === 0 ? cfg.color : cfg.secondary);
+            ctx.shadowColor = cfg.secondary;
+            ctx.shadowBlur = 18;
+            ctx.lineWidth = 10 - Math.abs(i) * 1.5;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.quadraticCurveTo(sx + Math.sin(t * 16 + i) * 26, (sy + ey) * 0.5, sx + i * 6, ey);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          once(state, 0, 0.02, () => {
+            for (let i = 0; i < 48; i++) {
+              const vx = (Math.random() - 0.5) * 260;
+              const vy = -140 - Math.random() * 260;
+              spawnParticle(target.x + (Math.random() - 0.5) * 70, target.y + 40, vx, vy, 0, -100, 4.2, 0.9, i % 3 === 0 ? "#fef08a" : (i % 2 === 0 ? cfg.color : cfg.secondary), "ember");
+            }
+          });
+        },
+
+        thunder(ctx, t, origin, target, cfg, state) {
+          ctx.save();
+          // Flash-step afterimage trail & white strobe at start
+          if (t < 0.14) {
+            ctx.fillStyle = "rgba(255, 255, 255, 0.48)";
+            ctx.fillRect(0, 0, state.vw, state.vh);
+          }
+
+          ctx.globalAlpha = Math.max(0, 1 - t * 0.95);
+          const dx = target.x - origin.x;
+          const dy = target.y - origin.y;
+          const segs = [[0, 0], [0.16, -48], [0.34, 42], [0.54, -56], [0.74, 38], [1, 0]];
+
+          // Cyan & electric-yellow jagged lightning bolt
+          for (let pass = 0; pass < 2; pass++) {
+            ctx.strokeStyle = pass === 0 ? cfg.secondary : cfg.color;
+            ctx.shadowColor = cfg.color;
+            ctx.shadowBlur = 24;
+            ctx.lineWidth = pass === 0 ? 11 : 5;
+            ctx.beginPath();
+            for (let i = 0; i < segs.length; i++) {
+              const px = origin.x + dx * segs[i][0] + segs[i][1] + (pass * 6);
+              const py = origin.y + dy * segs[i][0];
+              if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+          }
+
+          // White core
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+          ctx.restore();
+
+          once(state, 0, 0.02, () => {
+            for (let i = 0; i < 38; i++) {
+              const a = (i / 38) * Math.PI * 2;
+              const sp = 210 + (i % 5) * 65;
+              spawnParticle(target.x, target.y, Math.cos(a) * sp, Math.sin(a) * sp, 0, 0, 6, 0.6, i % 2 === 0 ? cfg.color : cfg.secondary, "spark", a);
+            }
+          });
+        },
+
+        wind(ctx, t, origin, target, cfg, state) {
+          ctx.save();
+          ctx.translate(target.x, target.y);
+          ctx.globalAlpha = t < 0.78 ? 1 : (1 - t) / 0.22;
+
+          // Emerald & pale-white spiral vortex gusts + curved air-slice streaks
+          for (let ring = 0; ring < 3; ring++) {
+            ctx.strokeStyle = ring % 2 === 0 ? cfg.color : cfg.secondary;
+            ctx.shadowColor = cfg.color;
+            ctx.shadowBlur = 16;
+            ctx.lineWidth = 6 - ring;
+            const r = 34 + ring * 34 + t * 55;
+            ctx.beginPath();
+            ctx.arc(0, 0, r, t * 10 + ring * 1.6, t * 10 + ring * 1.6 + 2.8);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          once(state, 0, 0.03, () => {
+            for (let i = 0; i < 38; i++) {
+              const a = (i / 38) * Math.PI * 2;
+              const sp = 140 + (i % 5) * 50;
+              spawnParticle(target.x, target.y, Math.cos(a) * sp, Math.sin(a) * sp, 25, -20, 5.5, 0.85, i % 2 === 0 ? cfg.color : cfg.secondary, "leaf", a, 9);
+            }
+          });
+        },
+
+        stone(ctx, t, origin, target, cfg, state) {
+          ctx.save();
+          ctx.translate(target.x, target.y);
+          ctx.globalAlpha = t < 0.82 ? 1 : (1 - t) / 0.18;
+
+          // Heavy brownish-amber seismic shockwave cracking outward
+          ctx.strokeStyle = cfg.color;
+          ctx.lineWidth = 14 * (1 - t * 0.6);
+          ctx.beginPath();
+          ctx.ellipse(0, 14, 22 + t * 155, 12 + t * 65, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = "#1c1917";
+          ctx.lineWidth = 4;
+          const grow = Math.min(1, t * 2.2);
+          for (let i = 0; i < 8; i++) {
+            const a = i * 0.785 + 0.2;
+            const len = (60 + (i % 3) * 30) * grow;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(a) * len * 0.5, Math.sin(a) * len * 0.5);
+            ctx.lineTo(Math.cos(a + 0.16) * len, Math.sin(a + 0.16) * len);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          once(state, 0, 0.02, () => {
+            for (let i = 0; i < 24; i++) {
+              spawnParticle(target.x + (Math.random() - 0.5) * 70, target.y, (Math.random() - 0.5) * 260, -140 - Math.random() * 200, 0, 560, 7 + (i % 4) * 2, 0.95, "#78716c", "rock", i, 6);
+            }
+            for (let i = 0; i < 22; i++) {
+              const a = (i / 22) * Math.PI * 2;
+              spawnParticle(target.x, target.y, Math.cos(a) * 145, Math.sin(a) * 55, 0, -25, 18, 0.95, cfg.color, "mist");
+            }
+          });
+        },
+
+        mist(ctx, t, origin, target, cfg, state) {
+          ctx.save();
+          ctx.globalAlpha = Math.sin(t * Math.PI) * 0.55;
+          const fog = ctx.createRadialGradient(target.x, target.y, 20, target.x, target.y, 230);
+          fog.addColorStop(0, cfg.secondary);
+          fog.addColorStop(0.55, cfg.color);
+          fog.addColorStop(1, "transparent");
+          ctx.fillStyle = fog;
+          ctx.fillRect(0, target.y - 200, state.vw, 400);
+
+          // Quick deceptive silver slash glints fading in & out
+          for (let s = 0; s < 3; s++) {
+            const st = Math.sin(Math.max(0, Math.min(1, t * 1.4 - s * 0.22)) * Math.PI);
+            if (st <= 0.05) continue;
+            ctx.globalAlpha = st;
+            ctx.strokeStyle = "#ffffff";
+            ctx.shadowColor = cfg.color;
+            ctx.shadowBlur = 14;
+            ctx.lineWidth = 4;
+            const sy = target.y - 40 + s * 38;
+            ctx.beginPath();
+            ctx.moveTo(target.x - 105, sy + 22);
+            ctx.quadraticCurveTo(target.x, sy - 26, target.x + 105, sy + 12);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          once(state, 0, 0.03, () => {
+            for (let i = 0; i < 30; i++) {
+              const side = i % 2 === 0 ? -1 : 1;
+              spawnParticle(target.x + side * 60, target.y + (Math.random() - 0.5) * 90, -side * 55, 0, 0, 0, 26, 0.95, i % 2 === 0 ? cfg.color : cfg.secondary, "mist");
+            }
+          });
+        },
+
+        serpent(ctx, t, origin, target, cfg, state) {
+          ctx.save();
+          ctx.globalAlpha = t < 0.8 ? 1 : (1 - t) / 0.2;
+          ctx.lineCap = "round";
+
+          // Sinuous coiling indigo-and-white energy ribbon in S-curves
+          for (let pass = 0; pass < 2; pass++) {
+            ctx.strokeStyle = pass === 0 ? cfg.color : cfg.secondary;
+            ctx.shadowColor = cfg.color;
+            ctx.shadowBlur = 18;
+            ctx.lineWidth = pass === 0 ? 10 : 4;
+            ctx.beginPath();
+            const prog = Math.min(1, t * 1.4);
+            for (let s = 0; s <= 40; s++) {
+              const u = (s / 40) * prog;
+              const px = target.x + Math.sin(u * Math.PI * 5 + t * 4) * (110 * (1 - u * 0.55));
+              const py = (origin.y - 40) + (target.y - origin.y + 40) * u;
+              if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          once(state, 0, 0.4, () => {
+            for (let i = 0; i < 28; i++) {
+              const a = (i / 28) * Math.PI * 2;
+              spawnParticle(target.x, target.y, Math.cos(a) * 145, Math.sin(a) * 145, 0, 0, 4.5, 0.65, i % 2 === 0 ? cfg.color : cfg.secondary, "spark", a);
+            }
+          });
+        },
+
+        flower(ctx, t, origin, target, cfg, state) {
+          ctx.save();
+          ctx.translate(target.x, target.y);
+          ctx.globalAlpha = t < 0.8 ? 1 : (1 - t) / 0.2;
+          ctx.strokeStyle = cfg.color;
+          ctx.shadowColor = cfg.color;
+          ctx.shadowBlur = 16;
+          ctx.lineWidth = 4.5;
+          for (let i = 0; i < 5; i++) {
+            ctx.save();
+            ctx.rotate(t * 4.2 + (i * Math.PI * 2) / 5);
+            ctx.beginPath();
+            ctx.arc(42 + t * 38, 0, 26, -1.1, 1.1);
+            ctx.stroke();
+            ctx.restore();
+          }
+          ctx.restore();
+
+          once(state, 0, 0.02, () => {
+            for (let i = 0; i < 48; i++) {
+              const a = (i / 48) * Math.PI * 4;
+              const vx = -Math.sin(a) * 135 + Math.cos(a) * 55;
+              const vy = Math.cos(a) * 135 + Math.sin(a) * 55;
+              spawnParticle(target.x, target.y, vx, vy, 0, 25, 6, 0.95, i % 2 === 0 ? cfg.color : cfg.secondary, "petal", a, 7);
+            }
+          });
+        },
+
+        insect(ctx, t, origin, target, cfg, state) {
+          ctx.save();
+          ctx.globalAlpha = t < 0.82 ? 1 : (1 - t) / 0.18;
+          ctx.strokeStyle = cfg.secondary;
+          ctx.shadowColor = cfg.color;
+          ctx.shadowBlur = 14;
+          ctx.lineWidth = 3;
+
+          // Rapid needle-thin violet & lavender staccato thrusts
+          for (let i = 0; i < 7; i++) {
+            const p = Math.min(1, Math.max(0, (t - i * 0.05) * 3.4));
+            if (p <= 0) continue;
+            const ox = origin.x + (i - 3) * 28;
+            const oy = origin.y;
+            const tx = target.x + (i - 3) * 14;
+            const ty = target.y + (i % 2 === 0 ? -18 : 18);
+            const tail = Math.max(0, p - 0.4);
+            ctx.beginPath();
+            ctx.moveTo(ox + (tx - ox) * tail, oy + (ty - oy) * tail);
+            ctx.lineTo(ox + (tx - ox) * p, oy + (ty - oy) * p);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          once(state, 0, 0.04, () => {
+            for (let i = 0; i < 24; i++) {
+              const a = (i / 24) * Math.PI * 2;
+              spawnParticle(target.x, target.y, Math.cos(a) * 120, Math.sin(a) * 120, 0, -25, 7, 0.9, i % 2 === 0 ? cfg.color : cfg.secondary, "butterfly", 0, 2);
+            }
+            for (let i = 0; i < 16; i++) {
+              spawnParticle(target.x + (Math.random() - 0.5) * 80, target.y + (Math.random() - 0.5) * 50, (Math.random() - 0.5) * 35, -20, 0, 0, 22, 0.95, "#7e22ce", "mist");
+            }
+          });
+        },
+
+        love(ctx, t, origin, target, cfg, state) {
+          ctx.save();
+          ctx.globalAlpha = t < 0.8 ? 1 : (1 - t) / 0.2;
+          ctx.lineCap = "round";
+
+          // Wide undulating whip ribbons in bright magenta-pink & soft rose
+          for (let r = 0; r < 2; r++) {
+            ctx.strokeStyle = r === 0 ? cfg.color : cfg.secondary;
+            ctx.shadowColor = cfg.color;
+            ctx.shadowBlur = 18;
+            ctx.lineWidth = r === 0 ? 8 : 5;
+            ctx.beginPath();
+            for (let s = 0; s <= 36; s++) {
+              const u = s / 36;
+              const px = state.vw * 0.1 + u * state.vw * 0.8;
+              const py = target.y + Math.sin(u * 9 + t * 14 + r * 1.8) * 54 * (1 - t * 0.45);
+              if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          once(state, 0, 0.05, () => {
+            for (let i = 0; i < 32; i++) {
+              const a = (i / 32) * Math.PI * 2;
+              const sp = 125 + (i % 4) * 45;
+              spawnParticle(target.x, target.y, Math.cos(a) * sp, Math.sin(a) * sp, 0, -35, 7, 0.9, i % 2 === 0 ? cfg.color : cfg.secondary, "heart", 0, 2);
+            }
+          });
+        },
+
+        sound(ctx, t, origin, target, cfg, state) {
+          const beats = [0.04, 0.34, 0.64];
+          ctx.save();
+          ctx.translate(target.x, target.y);
+          for (let b = 0; b < beats.length; b++) {
+            const bt = (t - beats[b]) / 0.34;
+            if (bt > 0 && bt < 1) {
+              ctx.globalAlpha = 1 - bt;
+              ctx.strokeStyle = b % 2 === 0 ? cfg.color : cfg.secondary;
+              ctx.shadowColor = cfg.color;
+              ctx.shadowBlur = 18;
+              ctx.lineWidth = 8 * (1 - bt * 0.5);
+              ctx.beginPath();
+              ctx.arc(0, 0, 20 + bt * 150, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+
+          once(state, 0, 0.04, () => burstSparks(target, 16, cfg.color));
+          once(state, 1, 0.34, () => burstSparks(target, 18, cfg.secondary));
+          once(state, 2, 0.64, () => burstSparks(target, 28, "#fef08a"));
+        },
+
+        beast(ctx, t, origin, target, cfg, state) {
+          const p1 = Math.min(1, t * 3.8);
+          const p2 = Math.min(1, Math.max(0, (t - 0.14) * 3.8));
+          const alpha = t < 0.78 ? 1 : (1 - t) / 0.22;
+
+          ctx.save();
+          ctx.translate(target.x, target.y);
+          ctx.globalAlpha = alpha;
+          ctx.shadowColor = cfg.color;
+          ctx.shadowBlur = 16;
+
+          const drawJagged = (x1, y1, x2, y2, prog) => {
+            if (prog <= 0) return;
+            ctx.beginPath();
+            for (let i = 0; i <= 8; i++) {
+              const u = (i / 8) * prog;
+              const jag = (i % 2 === 0 ? 1 : -1) * 9;
+              const px = x1 + (x2 - x1) * u + jag;
+              const py = y1 + (y2 - y1) * u - jag * 0.5;
+              if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+          };
+
+          ctx.strokeStyle = cfg.color;
+          ctx.lineWidth = 9;
+          drawJagged(-92, -82, 92, 82, p1);
+          drawJagged(92, -82, -92, 82, p2);
+          ctx.strokeStyle = cfg.secondary;
+          ctx.lineWidth = 3.5;
+          drawJagged(-98, -64, 80, 94, p1);
+          drawJagged(80, -94, -98, 64, p2);
+          ctx.restore();
+
+          once(state, 0, 0.04, () => burstSparks(target, 32, cfg.color));
+        }
+      };
+
+      function burstSparks(target, count, color) {
+        for (let i = 0; i < count; i++) {
+          const a = (i / count) * Math.PI * 2;
+          const sp = 175 + (i % 5) * 55;
+          spawnParticle(target.x, target.y, Math.cos(a) * sp, Math.sin(a) * sp, 0, 40, 5.5, 0.72, color, "spark", a);
+        }
+      }
+
+      function once(state, slot, threshold, fn) {
+        const bit = 1 << slot;
+        if ((state.firedMask & bit) === 0 && state.elapsed / state.duration >= threshold) {
+          state.firedMask |= bit;
+          fn();
+        }
+      }
+
+      function dispatchStyleEffect(styleKey, ctx, t, origin, target, cfg, state) {
+        switch (styleKey) {
+          case "sun": return StyleEffects.sun(ctx, t, origin, target, cfg, state);
+          case "moon": return StyleEffects.moon(ctx, t, origin, target, cfg, state);
+          case "water": return StyleEffects.water(ctx, t, origin, target, cfg, state);
+          case "flame": return StyleEffects.flame(ctx, t, origin, target, cfg, state);
+          case "thunder": return StyleEffects.thunder(ctx, t, origin, target, cfg, state);
+          case "wind": return StyleEffects.wind(ctx, t, origin, target, cfg, state);
+          case "stone": return StyleEffects.stone(ctx, t, origin, target, cfg, state);
+          case "mist": return StyleEffects.mist(ctx, t, origin, target, cfg, state);
+          case "serpent": return StyleEffects.serpent(ctx, t, origin, target, cfg, state);
+          case "flower": return StyleEffects.flower(ctx, t, origin, target, cfg, state);
+          case "insect": return StyleEffects.insect(ctx, t, origin, target, cfg, state);
+          case "love": return StyleEffects.love(ctx, t, origin, target, cfg, state);
+          case "sound": return StyleEffects.sound(ctx, t, origin, target, cfg, state);
+          case "beast": return StyleEffects.beast(ctx, t, origin, target, cfg, state);
+        }
+      }
+
+      // =====================================================================
+      // 4. PUBLIC DROP-IN VFX API: playBreathingVFX(styleName, startEl, targetEl, formLabel)
+      // =====================================================================
+      const canvas = document.getElementById("breathing-vfx-canvas");
+      const ctx = canvas.getContext("2d");
+      const domLayer = document.getElementById("breathing-vfx-dom");
+      const bannerEl = document.getElementById("vfx-form-banner");
+      const bannerKanjiEl = document.getElementById("vfx-banner-kanji");
+      const bannerTitleEl = document.getElementById("vfx-banner-title");
+      const boardEl = document.getElementById("game-board");
+
+      let activeRun = null;
+      let rafId = 0;
+
+      function syncCanvasSize() {
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        canvas.width = Math.round(vw * dpr);
+        canvas.height = Math.round(vh * dpr);
+        return { dpr, vw, vh };
+      }
+      window.addEventListener("resize", syncCanvasSize);
+
+      function showBanner(cfg, label) {
+        bannerEl.style.setProperty("--vfx-color", cfg.color);
+        bannerEl.style.setProperty("--vfx-glow", cfg.glow);
+        bannerKanjiEl.textContent = cfg.kanji;
+        bannerTitleEl.textContent = label;
+        bannerEl.classList.remove("active");
+        void bannerEl.offsetWidth;
+        bannerEl.classList.add("active");
+      }
+
+      function triggerShake(cls) {
+        boardEl.classList.remove("vfx-shake-light", "vfx-shake-heavy", "vfx-thud-stone");
+        if (!cls) return;
+        void boardEl.offsetWidth;
+        boardEl.classList.add(cls);
+      }
+
+      function playBreathingVFX(styleName, startEl, targetEl, formLabel) {
+        const styleKey = String(styleName || "sun").toLowerCase().trim();
+        const cfg = STYLE_CONFIG[styleKey] || STYLE_CONFIG.sun;
+        const label = formLabel || `${cfg.title} • ${cfg.defaultForm}`;
+
+        if (rafId) cancelAnimationFrame(rafId);
+        clearParticles();
+        domLayer.querySelectorAll(".vfx-flying-card").forEach((n) => n.remove());
+
+        const { dpr, vw, vh } = syncCanvasSize();
+        const sRect = startEl ? startEl.getBoundingClientRect() : { left: vw * 0.5 - 38, top: vh - 140, width: 76, height: 108 };
+        const tRect = targetEl ? targetEl.getBoundingClientRect() : { left: vw * 0.5 - 46, top: vh * 0.36 - 66, width: 92, height: 132 };
+
+        const origin = { x: sRect.left + sRect.width * 0.5, y: sRect.top + sRect.height * 0.5 };
+        const target = { x: tRect.left + tRect.width * 0.5, y: tRect.top + tRect.height * 0.5 };
+
+        // Spawn 3D-tilted flying card DOM node
+        const flyEl = document.createElement("div");
+        flyEl.className = "vfx-flying-card";
+        flyEl.style.width = `${sRect.width}px`;
+        flyEl.style.height = `${sRect.height}px`;
+        flyEl.style.setProperty("--vfx-color", cfg.color);
+        flyEl.style.setProperty("--vfx-glow", cfg.glow);
+        flyEl.innerHTML = `<div class="fly-badge">${styleKey.toUpperCase()}</div><div class="fly-kanji">${cfg.title.split(" ")[0]}</div>`;
+        domLayer.appendChild(flyEl);
+
+        SoundFX.play("whoosh");
+
+        const flightDuration = 280; // ms
+        const impactDuration = Math.max(420, cfg.durationMs - flightDuration);
+        const startTime = performance.now();
+        let lastTime = startTime;
+
+        activeRun = {
+          styleKey,
+          cfg,
+          origin,
+          target,
+          vw,
+          vh,
+          dpr,
+          landed: false,
+          hitstopLeft: 0,
+          firedMask: 0,
+          elapsed: 0,
+          duration: impactDuration / 1000,
+          isDeadCalm: styleKey === "water" && /dead calm|11th/i.test(label)
+        };
+
+        return new Promise((resolve) => {
+          function frame(now) {
+            const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+            lastTime = now;
+            const totalElapsed = now - startTime;
+
+            ctx.setTransform(activeRun.dpr, 0, 0, activeRun.dpr, 0, 0);
+            ctx.clearRect(0, 0, activeRun.vw, activeRun.vh);
+
+            if (!activeRun.landed) {
+              const p = Math.min(1, totalElapsed / flightDuration);
+              // Ease-out cubic with curved arc, scale-up, and 3D tilt
+              const ease = 1 - Math.pow(1 - p, 3);
+              const arcLift = Math.sin(p * Math.PI) * -68;
+              const cx = origin.x + (target.x - origin.x) * ease;
+              const cy = origin.y + (target.y - origin.y) * ease + arcLift;
+              const scale = 1 + Math.sin(p * Math.PI) * 0.22;
+              const rotX = (1 - ease) * 18;
+              const rotZ = (p - 0.5) * 14;
+
+              flyEl.style.transform = `translate3d(${cx - sRect.width * 0.5}px, ${cy - sRect.height * 0.5}px, 0) scale(${scale}) rotateX(${rotX}deg) rotateZ(${rotZ}deg)`;
+
+              if (p >= 1) {
+                activeRun.landed = true;
+                flyEl.remove();
+                activeRun.hitstopLeft = (cfg.hitstopMs || 0) / 1000;
+                showBanner(cfg, label);
+                triggerShake(cfg.shakeClass);
+                cfg.sfx.forEach((s) => SoundFX.play(s));
+                if (targetEl) {
+                  document.getElementById("discardStyleName").textContent = cfg.title;
+                  document.getElementById("discardFormName").textContent = label.split("•").pop().trim();
+                }
+              }
+            } else {
+              if (activeRun.hitstopLeft > 0) {
+                activeRun.hitstopLeft -= dt;
+              } else {
+                activeRun.elapsed += dt;
+                updateParticles(dt);
+              }
+
+              const t = Math.min(1, activeRun.elapsed / activeRun.duration);
+              dispatchStyleEffect(styleKey, ctx, t, origin, target, cfg, activeRun);
+              drawParticles(ctx);
+
+              if (t >= 1) {
+                // Clean up canvas and state cleanly after effect ends
+                ctx.clearRect(0, 0, activeRun.vw, activeRun.vh);
+                clearParticles();
+                rafId = 0;
+                resolve();
+                return;
+              }
+            }
+
+            rafId = requestAnimationFrame(frame);
+          }
+
+          rafId = requestAnimationFrame(frame);
+        });
+      }
+
+      window.playBreathingVFX = playBreathingVFX;
+
+      // =====================================================================
+      // 5. 14-BUTTON INTERACTIVE PREVIEW TOOLBAR SETUP
+      // =====================================================================
+      let waterDeadCalm = true;
+      let lastPreviewStyle = "sun";
+
+      const startEl = document.getElementById("player-hand-card");
+      const targetEl = document.getElementById("discard-pile");
+      const deadCalmBtn = document.getElementById("deadCalmToggle");
+      const sfxBtn = document.getElementById("sfxToggle");
+      const toolbarGrid = document.getElementById("toolbarGrid");
+
+      deadCalmBtn.addEventListener("click", () => {
+        waterDeadCalm = !waterDeadCalm;
+        deadCalmBtn.classList.toggle("on", waterDeadCalm);
+        deadCalmBtn.textContent = waterDeadCalm ? "Water: Dead Calm" : "Water: Striking Tide";
+      });
+
+      sfxBtn.addEventListener("click", () => {
+        SoundFX.enabled = !SoundFX.enabled;
+        sfxBtn.classList.toggle("on", SoundFX.enabled);
+        sfxBtn.textContent = SoundFX.enabled ? "SFX: On" : "SFX: Off";
+      });
+
+      startEl.addEventListener("click", () => {
+        triggerPreview(lastPreviewStyle);
+      });
+
+      function triggerPreview(styleKey) {
+        lastPreviewStyle = styleKey;
+        const cfg = STYLE_CONFIG[styleKey];
+        const form = (styleKey === "water" && waterDeadCalm) ? "DEAD CALM" : cfg.defaultForm;
+        document.getElementById("originCardSub").textContent = cfg.title;
+        playBreathingVFX(styleKey, startEl, targetEl, `${cfg.title} • ${form}`);
+      }
+
+      Object.keys(STYLE_CONFIG).forEach((key) => {
+        const cfg = STYLE_CONFIG[key];
+        const btn = document.createElement("button");
+        btn.className = "vfx-test-btn";
+        btn.style.setProperty("--btn-accent", cfg.color);
+        btn.innerHTML = `<span>${cfg.title.replace(" BREATHING", "")}</span><span class="btn-swatch"></span>`;
+        btn.addEventListener("click", () => triggerPreview(key));
+        toolbarGrid.appendChild(btn);
+      });
+    })();
+  </script>
+</body>
+</html>

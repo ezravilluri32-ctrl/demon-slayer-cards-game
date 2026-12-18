@@ -1018,17 +1018,74 @@ private fun TcgClashArena(
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun PowerThrowStageView(modifier: Modifier = Modifier) {
-    AndroidView(
-        modifier = modifier.fillMaxWidth(),
-        factory = { context ->
-            WebView(context).apply {
-                setBackgroundColor(android.graphics.Color.parseColor("#040508"))
-                settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true
-                settings.allowFileAccess = true
-                webViewClient = WebViewClient()
-                loadUrl("file:///android_asset/power_card_throw.html")
-            }
+    var useDropInEngine by remember { mutableStateOf(true) }
+    val targetUrl = if (useDropInEngine) {
+        "file:///android_asset/breathing_vfx_engine.html"
+    } else {
+        "file:///android_asset/power_card_throw.html"
+    }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(ObsidianBg.copy(alpha = 0.9f))
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FilterChip(
+                selected = useDropInEngine,
+                onClick = { useDropInEngine = true },
+                label = { Text("VFX Engine (14 Styles)") },
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .testTag("vfx_engine_chip"),
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    selectedLabelColor = NichirinGold,
+                    containerColor = LacquerSurfaceElevated,
+                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            )
+            FilterChip(
+                selected = !useDropInEngine,
+                onClick = { useDropInEngine = false },
+                label = { Text("Swipe Throw Deck") },
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .testTag("swipe_throw_chip"),
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    selectedLabelColor = NichirinGold,
+                    containerColor = LacquerSurfaceElevated,
+                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            )
         }
-    )
+
+        AndroidView(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            factory = { context ->
+                WebView(context).apply {
+                    setBackgroundColor(android.graphics.Color.parseColor("#040508"))
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true
+                    settings.allowFileAccess = true
+                    webViewClient = WebViewClient()
+                    tag = targetUrl
+                    loadUrl(targetUrl)
+                }
+            },
+            update = { webView ->
+                if (webView.tag != targetUrl) {
+                    webView.tag = targetUrl
+                    webView.loadUrl(targetUrl)
+                }
+            }
+        )
+    }
 }
