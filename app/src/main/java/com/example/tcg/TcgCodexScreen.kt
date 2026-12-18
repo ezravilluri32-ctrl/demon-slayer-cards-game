@@ -38,6 +38,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SportsKabaddi
@@ -45,8 +46,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -62,15 +65,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.game.BreathingSuit
+import com.example.game.StoryCodex
 import com.example.ui.components.DojoBackdropCanvas
 import com.example.ui.components.DojoModalScrim
 import com.example.ui.theme.CrimsonBlade
@@ -429,6 +436,42 @@ private fun TcgCardDetailModal(
                     }
                 }
 
+                StoryCodex.forCardId(card.id)?.let { story ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
+                        color = LacquerSurfaceElevated,
+                        border = BorderStroke(1.dp, NichirinGold.copy(alpha = 0.35f))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text(
+                                text = "Story on Play",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = NichirinGold
+                            )
+                            Text(
+                                text = story.storyMoment,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ParchmentText
+                            )
+                            Text(
+                                text = "\"${story.tagline}\"",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontStyle = FontStyle.Italic,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = story.synergyNote,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = WaterPrimary
+                            )
+                        }
+                    }
+                }
+
                 Button(
                     onClick = {
                         clipboard.setText(AnnotatedString(masterPrompt))
@@ -466,112 +509,259 @@ private fun TcgClashArena(
 
     var heroIdx by remember { mutableStateOf(0) }
     var villainIdx by remember { mutableStateOf(0) }
-    var clashSummary by remember { mutableStateOf("Select a Corps Fighter and Demon Opponent, then tap Clash!") }
+    var heroLp by remember { mutableStateOf(200) }
+    var villainLp by remember { mutableStateOf(200) }
+    var clashRound by remember { mutableStateOf(1) }
     var heroWins by remember { mutableStateOf(0) }
     var villainWins by remember { mutableStateOf(0) }
+    var duelFinished by remember { mutableStateOf(false) }
+    var clashSummary by remember {
+        mutableStateOf("200 LP Duel: Higher SPD strikes first, ATK - DEF calculates damage, Sun/Poison stops Demon Regen, Dawn hits Round 10!")
+    }
 
     val hero = heroes[heroIdx]
     val villain = villains[villainIdx]
 
+    fun cardStyle(card: TcgCard): BreathingSuit? = when {
+        card.id in listOf("tanjiro", "giyu", "urokodaki", "gyokko") -> BreathingSuit.WATER
+        card.id in listOf("rengoku", "nezuko") -> BreathingSuit.FLAME
+        card.id in listOf("zenitsu", "kaigaku", "tengen", "hantengu") -> BreathingSuit.THUNDER
+        card.id in listOf("inosuke", "sanemi", "obanai", "mitsuri", "muichiro") -> BreathingSuit.BEAST
+        else -> null
+    }
+
+    fun cardSpeed(card: TcgCard): Int = when (card.id) {
+        "yoriichi" -> 98
+        "zenitsu" -> 95
+        "tengen", "kokushibo" -> 92
+        "shinobu", "akaza", "muzan" -> 90
+        "sanemi", "mitsuri", "obanai", "muichiro", "doma" -> 86
+        "rengoku", "giyu", "gyomei", "kaigaku" -> 82
+        "tanjiro", "kanao", "nezuko", "inosuke", "nakime" -> 76
+        "genya", "hantengu", "daki_gyutaro", "gyokko" -> 70
+        "tamayo", "yushiro", "urokodaki", "enmu" -> 62
+        else -> 52
+    }
+
+    fun resetDuel(message: String = "Fresh 200 LP Duel started! Round 1 — tap Clash! to strike.") {
+        heroLp = 200
+        villainLp = 200
+        clashRound = 1
+        duelFinished = false
+        clashSummary = message
+    }
+
     fun resolveClash() {
+        if (duelFinished) {
+            resetDuel()
+            return
+        }
+
+        // Dawn Breaks Rule (Round 10+)
+        if (clashRound >= 10 && villain.id != "muzan") {
+            villainLp = 0
+            heroWins++
+            duelFinished = true
+            clashSummary = "ROUND $clashRound — DAWN BREAKS! Sunlight reduces ${villain.name} to ash — ${hero.name} wins the duel!"
+            return
+        }
+
         var effectiveHeroAtk = hero.atk
         var effectiveVillainDef = villain.def
         var effectiveVillainAtk = villain.atk
         var effectiveHeroDef = hero.def
         val notes = mutableListOf<String>()
 
+        // Card-specific signature abilities
         when (hero.id) {
             "tanjiro" -> {
-                effectiveHeroAtk *= 2
-                notes.add("Hinokami Kagura doubled Tanjiro's ATK to $effectiveHeroAtk!")
+                effectiveHeroAtk += 35
+                notes.add("Hinokami Kagura (+35 ATK & Sun burn)")
             }
             "yoriichi" -> {
-                effectiveHeroAtk += 999
-                notes.add("Sun Breathing instantly overwhelms any Demon!")
+                effectiveHeroAtk += 120
+                notes.add("Sun Breathing Thirteenth Form (+120 ATK)")
             }
             "obanai" -> {
-                effectiveVillainDef = 0
-                notes.add("Winding Strike ignores Demon DEF!")
+                effectiveVillainDef = (effectiveVillainDef - 45).coerceAtLeast(0)
+                notes.add("Winding Serpent Slash pierces DEF")
             }
             "giyu" -> {
-                effectiveVillainAtk = 0
-                notes.add("Dead Calm blocked all incoming Demon damage!")
+                effectiveVillainAtk = (effectiveVillainAtk - 40).coerceAtLeast(0)
+                notes.add("Dead Calm deflects incoming fury (-40 Demon ATK)")
             }
             "inosuke" -> {
-                effectiveHeroAtk += 30
-                notes.add("Beast Breathing struck twice (+30 ATK)!")
+                effectiveHeroAtk += 25
+                notes.add("Beast Breathing twin-fang rush (+25 ATK)")
             }
             "zenitsu" -> {
-                effectiveHeroAtk += 20
-                notes.add("Thunderclap and Flash struck first (+20 ATK)!")
+                effectiveHeroAtk += 25
+                notes.add("Thunderclap and Flash (+25 ATK)")
             }
             "shinobu" -> {
-                effectiveHeroAtk += 15
-                notes.add("Dance of the Butterfly inflicted wisteria poison (+15 ATK)!")
+                effectiveHeroAtk += 20
+                notes.add("Wisteria Poison halts Demon Regen")
             }
             "kanao" -> {
                 effectiveVillainAtk = (effectiveVillainAtk - 25).coerceAtLeast(0)
-                notes.add("Equinoctial Vermilion Eye evaded part of the blow (-25 Demon ATK)!")
+                notes.add("Vermilion Eye reads enemy strikes (-25 Demon ATK)")
             }
             "muichiro" -> {
                 effectiveVillainAtk = (effectiveVillainAtk - 20).coerceAtLeast(0)
-                notes.add("Obscuring Clouds mist hid Muichiro (-20 Demon ATK)!")
+                notes.add("Obscuring Mist evades strikes (-20 Demon ATK)")
             }
             "mitsuri" -> {
                 effectiveHeroAtk += 20
-                notes.add("Love Breathing whip-blade struck twice (+20 ATK)!")
+                notes.add("Love Whip Slash (+20 ATK)")
             }
             "nezuko" -> {
-                effectiveHeroAtk += 20
-                notes.add("Exploding Blood burned the Demon (+20 ATK)!")
+                effectiveHeroAtk += 25
+                notes.add("Exploding Blood flames (+25 ATK)")
             }
             "tengen" -> {
-                effectiveHeroAtk += 20
-                notes.add("Constant Resounding Slashes exploded (+20 ATK)!")
+                effectiveHeroAtk += 25
+                notes.add("Musical Score explodes (+25 ATK)")
             }
             "genya" -> {
-                effectiveHeroAtk += 15
-                notes.add("Demonic Transformation copied Demon fury (+15 ATK)!")
+                effectiveHeroAtk += 20
+                notes.add("Demon Consumption (+20 ATK)")
             }
             "sanemi" -> {
-                effectiveHeroAtk += 25
-                notes.add("Idaten Morning Gale tore across the arena (+25 ATK)!")
+                effectiveHeroAtk += 30
+                notes.add("Wind Gale (+30 ATK)")
             }
             "gyomei" -> {
                 effectiveHeroDef += 25
-                notes.add("Volcanic Rock, Rapid Conquest fortified defence (+25 DEF)!")
+                notes.add("Stone Guard (+25 DEF)")
             }
+            "tamayo" -> {
+                heroLp = (heroLp + 20).coerceAtMost(200)
+                notes.add("Tamayo's Medicine heals +20 LP & stops Regen")
+            }
+            "kagaya" -> {
+                effectiveHeroAtk += 20
+                effectiveHeroDef += 20
+                notes.add("Corps Blessing (+20 ATK/DEF)")
+            }
+        }
+
+        // Rank & Breathing Type Advantage rules
+        val isHashiraOrLegend = hero.rank.contains("Hashira", true) || hero.rank.contains("Legendary", true)
+        val isUpperMoon = villain.rank.contains("Upper", true) || villain.id == "muzan"
+        val isLowerOrBasic = villain.rank.contains("Lower", true) || villain.rank.equals("Basic", true)
+
+        if (isHashiraOrLegend && isLowerOrBasic) {
+            effectiveHeroAtk += 20
+            notes.add("Hashira Rank (+20 ATK vs Lower/Basic)")
+        }
+        if (isUpperMoon && !isHashiraOrLegend) {
+            effectiveVillainAtk += 25
+            effectiveHeroAtk = (effectiveHeroAtk - 20).coerceAtLeast(0)
+            notes.add("Upper Moon pressure (+25 ATK, -20 Hero ATK)")
+        }
+
+        val heroStyle = cardStyle(hero)
+        val villainStyle = cardStyle(villain)
+        var minHeroDamage = 10
+        if (heroStyle != null && villainStyle != null) {
+            val adv = StoryCodex.breathingAdvantageLabel(heroStyle, villainStyle)
+            if (adv != null) {
+                effectiveHeroAtk += 25
+                minHeroDamage = 15
+                notes.add("$adv (+25 ATK)")
+            } else {
+                val demonAdv = StoryCodex.breathingAdvantageLabel(villainStyle, heroStyle)
+                if (demonAdv != null) {
+                    effectiveVillainAtk += 25
+                    notes.add("$demonAdv (+25 Demon ATK)")
+                }
+            }
+        }
+        if (hero.id == "tanjiro" || hero.id == "yoriichi") {
+            effectiveHeroAtk += 30
         }
 
         if (villain.id == "kaigaku") {
             effectiveHeroDef = (effectiveHeroDef - 25).coerceAtLeast(0)
-            notes.add("Black Lightning decayed Hero DEF by 25!")
         } else if (villain.id == "akaza") {
             effectiveVillainAtk += 15
-            notes.add("Compass Needle locked on (+15 ATK)!")
         } else if (villain.id == "kokushibo") {
-            effectiveVillainAtk += 15
-            notes.add("Moon Breathing unleashed crescent slashes (+15 ATK)!")
+            effectiveVillainAtk += 20
         } else if (villain.id == "nakime") {
             effectiveVillainDef += 15
-            notes.add("Biwa Space Control warped the arena (+15 DEF)!")
         } else if (villain.id == "doma") {
             effectiveHeroAtk = (effectiveHeroAtk - 20).coerceAtLeast(0)
-            notes.add("Frozen Lotus chilled Hero breath (-20 Hero ATK)!")
         } else if (villain.id == "muzan") {
-            effectiveVillainAtk += 20
-            notes.add("Thorned Flesh Whip lashed out (+20 ATK)!")
+            effectiveVillainAtk += 25
         }
 
-        val heroScore = effectiveHeroAtk - effectiveVillainDef
-        val villainScore = effectiveVillainAtk - effectiveHeroDef
-
-        if (heroScore >= villainScore) {
-            heroWins++
-            clashSummary = "${hero.name} prevails! ${notes.firstOrNull().orEmpty()}"
+        val isDuo = villain.id == "daki_gyutaro" || villain.id == "susamaru_yahaba"
+        val heroDamage = (effectiveHeroAtk - effectiveVillainDef).coerceAtLeast(minHeroDamage)
+        val villainDamage = if (isDuo) {
+            val singleStrike = ((effectiveVillainAtk * 0.65f).toInt() - effectiveHeroDef).coerceAtLeast(8)
+            notes.add("Duo Twin-Strike hit twice ($singleStrike x2)")
+            singleStrike * 2
         } else {
+            (effectiveVillainAtk - effectiveHeroDef).coerceAtLeast(10)
+        }
+
+        val heroSpd = cardSpeed(hero)
+        val villainSpd = cardSpeed(villain)
+        var nextHeroLp = heroLp
+        var nextVillainLp = villainLp
+        val firstStrikeLog: String
+
+        if (heroSpd > villainSpd) {
+            nextVillainLp = (nextVillainLp - heroDamage).coerceAtLeast(0)
+            if (nextVillainLp == 0) {
+                firstStrikeLog = "${hero.name} (SPD $heroSpd) struck first for $heroDamage dmg and defeated ${villain.name} before it could counter!"
+            } else {
+                nextHeroLp = (nextHeroLp - villainDamage).coerceAtLeast(0)
+                firstStrikeLog = "${hero.name} (SPD $heroSpd) struck first ($heroDamage dmg); ${villain.name} countered ($villainDamage dmg)."
+            }
+        } else if (villainSpd > heroSpd) {
+            nextHeroLp = (nextHeroLp - villainDamage).coerceAtLeast(0)
+            if (nextHeroLp == 0) {
+                firstStrikeLog = "${villain.name} (SPD $villainSpd) struck first for $villainDamage dmg and knocked out ${hero.name}!"
+            } else {
+                nextVillainLp = (nextVillainLp - heroDamage).coerceAtLeast(0)
+                firstStrikeLog = "${villain.name} (SPD $villainSpd) struck first ($villainDamage dmg); ${hero.name} countered ($heroDamage dmg)."
+            }
+        } else {
+            nextVillainLp = (nextVillainLp - heroDamage).coerceAtLeast(0)
+            nextHeroLp = (nextHeroLp - villainDamage).coerceAtLeast(0)
+            firstStrikeLog = "Tied SPD ($heroSpd): simultaneous blows ($heroDamage Hero dmg / $villainDamage Demon dmg)!"
+        }
+
+        // Demon Regeneration at End Step unless defeated or stopped by Sun/Poison
+        val stoppedRegen = hero.id in listOf("tanjiro", "yoriichi", "shinobu", "tamayo")
+        var regenText = ""
+        if (nextVillainLp > 0 && nextHeroLp > 0) {
+            if (!stoppedRegen) {
+                val healAmt = if (isUpperMoon) 25 else 15
+                nextVillainLp = (nextVillainLp + healAmt).coerceAtMost(200)
+                regenText = " Demon Regen healed +$healAmt LP!"
+            } else {
+                regenText = " Sun/Wisteria Poison blocked Demon Regen!"
+            }
+        }
+
+        heroLp = nextHeroLp
+        villainLp = nextVillainLp
+
+        if (nextVillainLp == 0) {
+            heroWins++
+            duelFinished = true
+            val winTitle = if (villain.id == "muzan") "MUZAN SLAIN! Instant Corps Victory!" else "${hero.name} wins Round $clashRound!"
+            clashSummary = "$winTitle $firstStrikeLog"
+        } else if (nextHeroLp == 0) {
             villainWins++
-            clashSummary = "${villain.name} overwhelms ${hero.name}! ${notes.firstOrNull().orEmpty()}"
+            duelFinished = true
+            clashSummary = "${villain.name} wins Round $clashRound! $firstStrikeLog"
+        } else {
+            clashRound++
+            val detail = notes.firstOrNull()?.let { " [$it]" }.orEmpty()
+            clashSummary = "Rd ${clashRound - 1}: $firstStrikeLog$regenText$detail"
         }
     }
 
@@ -581,9 +771,9 @@ private fun TcgClashArena(
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Scoreboard
+        // 200 LP Scoreboard & Dawn Tracker
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -592,16 +782,44 @@ private fun TcgClashArena(
             color = LacquerSurface.copy(alpha = 0.88f),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
         ) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("Corps: $heroWins", style = MaterialTheme.typography.titleSmall, color = NichirinGold)
-                Text("1v1 TCG CLASH", style = MaterialTheme.typography.labelLarge, color = ParchmentText)
-                Text("Demons: $villainWins", style = MaterialTheme.typography.titleSmall, color = CrimsonBlade)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Corps: $heroLp LP ($heroWins W)", style = MaterialTheme.typography.titleSmall, color = NichirinGold)
+                    Text(
+                        text = if (clashRound >= 10) "DAWN!" else "RD $clashRound / 10",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (clashRound >= 8) NichirinGold else ParchmentText
+                    )
+                    Text("Demons: $villainLp LP ($villainWins W)", style = MaterialTheme.typography.titleSmall, color = CrimsonBlade)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    LinearProgressIndicator(
+                        progress = { heroLp / 200f },
+                        modifier = Modifier.weight(1f).height(7.dp),
+                        color = NichirinGold,
+                        trackColor = ObsidianBg,
+                        strokeCap = StrokeCap.Round
+                    )
+                    LinearProgressIndicator(
+                        progress = { villainLp / 200f },
+                        modifier = Modifier.weight(1f).height(7.dp),
+                        color = CrimsonBlade,
+                        trackColor = ObsidianBg,
+                        strokeCap = StrokeCap.Round
+                    )
+                }
             }
         }
 
@@ -623,9 +841,14 @@ private fun TcgClashArena(
                     isCompact = true,
                     onClick = { onInspectCard(hero) }
                 )
+                Text(
+                    text = "SPD ${cardSpeed(hero)} • ${cardStyle(hero)?.displayName ?: hero.rank}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = WaterPrimary
+                )
                 OutlinedButton(
                     onClick = { heroIdx = (heroIdx + 1) % heroes.size },
-                    modifier = Modifier.fillMaxWidth().height(40.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     shape = RoundedCornerShape(10.dp)
                 ) {
                     Text("Next Hero", style = MaterialTheme.typography.labelMedium)
@@ -642,9 +865,14 @@ private fun TcgClashArena(
                     isCompact = true,
                     onClick = { onInspectCard(villain) }
                 )
+                Text(
+                    text = "SPD ${cardSpeed(villain)} • ${villain.rank}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = CrimsonBlade
+                )
                 OutlinedButton(
                     onClick = { villainIdx = (villainIdx + 1) % villains.size },
-                    modifier = Modifier.fillMaxWidth().height(40.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     shape = RoundedCornerShape(10.dp)
                 ) {
                     Text("Next Villain", style = MaterialTheme.typography.labelMedium)
@@ -692,21 +920,34 @@ private fun TcgClashArena(
                 Text("Randomize")
             }
 
+            OutlinedButton(
+                onClick = { resetDuel() },
+                modifier = Modifier
+                    .height(48.dp)
+                    .testTag("clash_reset_button"),
+                shape = MaterialTheme.shapes.medium
+            ) {
+                Icon(Icons.Rounded.Refresh, contentDescription = "Reset 200 LP Duel", modifier = Modifier.size(18.dp))
+            }
+
             Button(
                 onClick = ::resolveClash,
                 modifier = Modifier
-                    .weight(1f)
+                    .weight(1.2f)
                     .height(48.dp)
                     .testTag("clash_fight_button"),
                 shape = MaterialTheme.shapes.medium,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = CrimsonBlade,
-                    contentColor = ParchmentText
+                    containerColor = if (duelFinished) NichirinGold else CrimsonBlade,
+                    contentColor = if (duelFinished) ObsidianBg else ParchmentText
                 )
             ) {
                 Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Clash!", fontWeight = FontWeight.ExtraBold)
+                Text(
+                    text = if (duelFinished) "New 200 LP Duel" else "Clash!",
+                    fontWeight = FontWeight.ExtraBold
+                )
             }
         }
     }

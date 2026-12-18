@@ -28,6 +28,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private var aiTurnJob: Job? = null
     private var cutInClearJob: Job? = null
     private var drawnClearJob: Job? = null
+    private var storyClearJob: Job? = null
 
     init {
         startNewGame(BattleMode.SOLO_4WAY, RulePreset.CORPS_BALANCED.config, resetMatch = true)
@@ -61,6 +62,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         aiTurnJob?.cancel()
         cutInClearJob?.cancel()
         drawnClearJob?.cancel()
+        storyClearJob?.cancel()
 
         val prev = _uiState.value
         val fullDeck = DeckFactory.buildShuffledDeck().toMutableList()
@@ -225,6 +227,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun openCodex() = _uiState.update { it.copy(showCodex = true) }
     fun closeCodex() = _uiState.update { it.copy(showCodex = false) }
     fun inspectCard(card: GameCard?) = _uiState.update { it.copy(inspectedCard = card) }
+    fun dismissStoryMoment() {
+        storyClearJob?.cancel()
+        _uiState.update { it.copy(activeStoryMoment = null) }
+    }
 
     fun openGuidedTour() {
         soundEngine.playCardSnap()
@@ -885,7 +891,85 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         val isChainExplosion = chainLength > 1
+
+        // Rule Update 1: Breathing Type Advantage (Water > Flame > Beast > Thunder > Water)
+        var advantageBonusLabel: String? = null
+        if (state.rulesConfig.styleAdvantageEnabled && chosenSuit != previousActiveSuit) {
+            val advText = StoryCodex.breathingAdvantageLabel(chosenSuit, previousActiveSuit)
+            if (advText != null) {
+                val pNow = updatedPlayers[playerIndex]
+                val nextGauge = if (state.rulesConfig.slayerArtsEnabled) (pNow.gauge + 10).coerceAtMost(100) else pNow.gauge
+                updatedPlayers[playerIndex] = pNow.copy(gauge = nextGauge)
+                if (player.isHuman && playerIndex == state.viewerPlayerIndex) {
+                    awardHumanScore(20)
+                }
+                advantageBonusLabel = "$advText (+10% Gauge)"
+                logMsg = "$logMsg • $advText (+10% Gauge)!"
+            }
+        }
+
+        // Rule Update 2: Story-on-Play, Pair Synergies & 3 Major Story Chains
+        val charId = lastCard.characterArt
+        val nextRecentChars = if (charId != null) {
+            (state.recentCharacterChain + charId).takeLast(6)
+        } else {
+            state.recentCharacterChain
+        }
+        var storyBonusLabel: String? = advantageBonusLabel
+        var triggeredStoryChain = false
+        if (state.rulesConfig.storySynergiesEnabled && charId != null) {
+            val majorChain = StoryCodex.checkMajorChain(nextRecentChars)
+            if (majorChain != null) {
+                triggeredStoryChain = true
+                soundEngine.playTaiko()
+                val pNow = updatedPlayers[playerIndex]
+                when (majorChain.id) {
+                    "mount_sagiri" -> {
+                        val nextGauge = if (state.rulesConfig.slayerArtsEnabled) (pNow.gauge + 35).coerceAtMost(100) else pNow.gauge
+                        updatedPlayers[playerIndex] = pNow.copy(gauge = nextGauge)
+                        if (player.isHuman) awardHumanScore(80)
+                    }
+                    "entertainment_district" -> {
+                        for (idx in updatedPlayers.indices) {
+                            if (idx != playerIndex) {
+                                val rival = updatedPlayers[idx]
+                                updatedPlayers[idx] = rival.copy(gauge = (rival.gauge - 20).coerceAtLeast(0))
+                            }
+                        }
+                        newDrawStack = 0
+                        if (player.isHuman) awardHumanScore(80)
+                    }
+                    "dawn_of_the_sun" -> {
+                        val nextGauge = if (state.rulesConfig.slayerArtsEnabled) 100 else pNow.gauge
+                        updatedPlayers[playerIndex] = pNow.copy(gauge = nextGauge)
+                        newDrawStack = 0
+                        if (player.isHuman) awardHumanScore(100)
+                    }
+                }
+                cutInJp = "絆の連撃 • 覚醒"
+                cutInEn = majorChain.title.uppercase()
+                shake = true
+                storyBonusLabel = "Story Chain: ${majorChain.title}"
+                logMsg = "STORY CHAIN! ${majorChain.title} (${majorChain.sequenceLabel}) — ${majorChain.rewardText}"
+            } else {
+                val pairEntry = StoryCodex.checkPairSynergy(state.recentCharacterChain.lastOrNull(), charId)
+                if (pairEntry != null) {
+                    val isYoriichi = charId == CharacterId.YORIICHI
+                    val gaugeGain = if (isYoriichi) 20 else 15
+                    val scoreGain = if (isYoriichi) 35 else 25
+                    val pNow = updatedPlayers[playerIndex]
+                    if (state.rulesConfig.slayerArtsEnabled) {
+                        updatedPlayers[playerIndex] = pNow.copy(gauge = (pNow.gauge + gaugeGain).coerceAtMost(100))
+                    }
+                    if (player.isHuman) awardHumanScore(scoreGain)
+                    storyBonusLabel = "Story Synergy (+$gaugeGain% Gauge)"
+                    logMsg = "$logMsg • Synergy Bonus (+$gaugeGain% Gauge)!"
+                }
+            }
+        }
+
         val particleCount = when {
+            triggeredStoryChain -> 125
             isChainExplosion -> (68 + chainLength * 20).coerceAtMost(130)
             shake -> 44
             else -> 22
@@ -897,19 +981,25 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 activeSuit = chosenSuit,
                 direction = newDirection,
                 drawStack = newDrawStack,
+                recentCharacterChain = nextRecentChars,
                 burstEvent = ParticleBurstEvent(
                     id = System.nanoTime(),
                     suit = cutInSuit,
                     count = particleCount,
                     shake = shake,
                     chainLength = chainLength,
-                    isChainExplosion = isChainExplosion
+                    isChainExplosion = isChainExplosion || triggeredStoryChain
                 )
             )
         }
 
         if (cutInJp != null && cutInEn != null) {
             triggerCutIn(cutInJp, cutInEn, cutInSuit, player.characterId)
+        }
+        if (state.rulesConfig.storySynergiesEnabled && charId != null) {
+            StoryCodex.forCharacter(charId)?.let { entry ->
+                showStoryMoment(entry, charId, storyBonusLabel)
+            }
         }
         postLog(logMsg)
 
@@ -1354,6 +1444,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             delay(1050)
             _uiState.update { state ->
                 if (state.cutIn?.id == eventId) state.copy(cutIn = null) else state
+            }
+        }
+    }
+
+    private fun showStoryMoment(entry: StoryMomentEntry, characterId: CharacterId, bonusLabel: String?) {
+        val eventId = System.nanoTime()
+        _uiState.update {
+            it.copy(activeStoryMoment = StoryMomentDisplay(eventId, entry, characterId, bonusLabel))
+        }
+        storyClearJob?.cancel()
+        storyClearJob = viewModelScope.launch {
+            delay(4800)
+            _uiState.update { state ->
+                if (state.activeStoryMoment?.id == eventId) state.copy(activeStoryMoment = null) else state
             }
         }
     }

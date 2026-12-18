@@ -115,6 +115,7 @@ import com.example.ui.components.PlusFourChallengeDialog
 import com.example.ui.components.RulesScrollDialog
 import com.example.ui.components.SevenSwapTargetDialog
 import com.example.ui.components.SpotlightTourOverlay
+import com.example.ui.components.StoryMomentBannerOverlay
 import com.example.ui.components.TechniqueCutInOverlay
 import com.example.ui.components.TourTargetIds
 import com.example.ui.components.TourTargetRegistry
@@ -374,6 +375,16 @@ fun DojoScreen(
 
         // Cinematic Technique Cut-In Banner
         TechniqueCutInOverlay(cutIn = state.cutIn)
+
+        // Story-on-Play Backstory & Synergy Banner
+        StoryMomentBannerOverlay(
+            storyMoment = if (!hasActiveOverlay) state.activeStoryMoment else null,
+            onDismiss = viewModel::dismissStoryMoment,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(top = 64.dp, start = 14.dp, end = 14.dp)
+        )
 
         // Local Pass & Play Privacy Curtain
         state.passDeviceTargetName?.let { nextName ->

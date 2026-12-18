@@ -23,8 +23,8 @@
     <string name="action_catch_uno">Catch %1$s! (+2)</string>
     <string name="title_choose_breathing">Choose Breathing Style</string>
     <string name="subtitle_choose_breathing">Channel your Nichirin blade into a new elemental form</string>
-    <string name="title_rules_scroll">Nichirin UNO Rulebook</string>
-    <string name="subtitle_rules_scroll">Official UNO flow fused with Demon Slayer Breathing Arts</string>
+    <string name="title_rules_scroll">Corps Rulebook &amp; Lore</string>
+    <string name="subtitle_rules_scroll">Rules, Quick Start, Story Chains &amp; Full Arcs</string>
     <string name="title_final_selection">Final Selection &amp; Rules</string>
     <string name="subtitle_final_selection">Pick your battle mode, rule preset, and house variants</string>
     <string name="title_victory">Round Won!</string>

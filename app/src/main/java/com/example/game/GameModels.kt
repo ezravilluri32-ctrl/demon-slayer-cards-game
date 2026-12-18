@@ -113,6 +113,8 @@ data class RulesConfig(
     val challengePlusFourEnabled: Boolean = true,
     val forcePlayDrawn: Boolean = false,
     val slayerArtsEnabled: Boolean = true,
+    val styleAdvantageEnabled: Boolean = true,
+    val storySynergiesEnabled: Boolean = true,
     val matchTargetScore: Int = 500
 )
 
@@ -123,14 +125,16 @@ enum class RulePreset(
 ) {
     CORPS_BALANCED(
         title = "Corps Balanced",
-        subtitle = "Official UNO + Stacking + Chains",
+        subtitle = "UNO + Type Advantage + Story Chains",
         config = RulesConfig(
             presetName = "Corps Balanced",
             stackingEnabled = true,
             sevenZeroEnabled = false,
             challengePlusFourEnabled = true,
             forcePlayDrawn = false,
-            slayerArtsEnabled = true
+            slayerArtsEnabled = true,
+            styleAdvantageEnabled = true,
+            storySynergiesEnabled = true
         )
     ),
     CLASSIC_UNO(
@@ -142,19 +146,23 @@ enum class RulePreset(
             sevenZeroEnabled = false,
             challengePlusFourEnabled = true,
             forcePlayDrawn = false,
-            slayerArtsEnabled = false
+            slayerArtsEnabled = false,
+            styleAdvantageEnabled = false,
+            storySynergiesEnabled = false
         )
     ),
     HASHIRA_CHAOS(
         title = "Hashira Chaos",
-        subtitle = "Stacking + 7-0 Swaps + Force Play",
+        subtitle = "Stacking + 7-0 + Force Play + Chains",
         config = RulesConfig(
             presetName = "Hashira Chaos",
             stackingEnabled = true,
             sevenZeroEnabled = true,
             challengePlusFourEnabled = true,
             forcePlayDrawn = true,
-            slayerArtsEnabled = true
+            slayerArtsEnabled = true,
+            styleAdvantageEnabled = true,
+            storySynergiesEnabled = true
         )
     )
 }
@@ -213,6 +221,13 @@ data class TechniqueCutIn(
     val characterId: CharacterId
 )
 
+data class StoryMomentDisplay(
+    val id: Long,
+    val entry: StoryMomentEntry,
+    val characterId: CharacterId,
+    val bonusLabel: String? = null
+)
+
 data class ParticleBurstEvent(
     val id: Long,
     val suit: BreathingSuit,
@@ -252,6 +267,8 @@ data class GameUiState(
     val battleHistory: List<String> = emptyList(),
     val cutIn: TechniqueCutIn? = null,
     val burstEvent: ParticleBurstEvent? = null,
+    val recentCharacterChain: List<CharacterId> = emptyList(),
+    val activeStoryMoment: StoryMomentDisplay? = null,
     val soundEnabled: Boolean = true,
     val isGameOver: Boolean = false,
     val winnerName: String? = null,

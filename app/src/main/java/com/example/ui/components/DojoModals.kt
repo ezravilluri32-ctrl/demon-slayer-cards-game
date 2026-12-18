@@ -56,6 +56,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,6 +69,7 @@ import com.example.game.PendingPlusFourChallenge
 import com.example.game.PlayerState
 import com.example.game.RulePreset
 import com.example.game.RulesConfig
+import com.example.game.StoryCodex
 import com.example.ui.theme.CrimsonBlade
 import com.example.ui.theme.LacquerSurface
 import com.example.ui.theme.LacquerSurfaceElevated
@@ -581,13 +583,41 @@ fun CardInspectorDialog(
                     shape = MaterialTheme.shapes.medium,
                     color = LacquerSurfaceElevated
                 ) {
-                    Text(
-                        text = card.lore,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    val storyEntry = StoryCodex.forCharacter(card.characterArt)
+                    Column(
                         modifier = Modifier.padding(14.dp),
-                        textAlign = TextAlign.Center
-                    )
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = card.lore,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                        if (storyEntry != null) {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Text(
+                                text = storyEntry.storyMoment,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ParchmentText,
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
+                                text = "\"${storyEntry.tagline}\"",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontStyle = FontStyle.Italic,
+                                color = NichirinGold,
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
+                                text = storyEntry.synergyNote,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = WaterPrimary,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -607,151 +637,7 @@ fun CardInspectorDialog(
     }
 }
 
-@Composable
-fun RulesScrollDialog(
-    onOpenGuidedTour: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    DojoModalScrim(onDismiss = onDismiss) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = 540.dp)
-                .heightIn(max = 680.dp),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = LacquerSurface,
-            border = BorderStroke(1.dp, NichirinGold.copy(alpha = 0.45f))
-        ) {
-            Column(modifier = Modifier.padding(22.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.title_rules_scroll),
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = NichirinGold
-                        )
-                        Text(
-                            text = stringResource(R.string.subtitle_rules_scroll),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.testTag("close_rules_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = stringResource(R.string.action_close),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
 
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 12.dp),
-                    color = MaterialTheme.colorScheme.outline
-                )
-
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    RuleSectionCard(
-                        title = "1. Setup & Turn Flow (108-Card Deck)",
-                        body = "• Each player is dealt 7 cards from the 108-card Corps Deck (Water, Flame, Thunder, Beast 0–9 + Action cards + 8 Wilds).\n" +
-                            "• Play starts on a standard numbered card going clockwise.\n" +
-                            "• On your turn, match the Active Form's Breathing Style, number/symbol, or play a Wild. If you draw 1 card and it matches, you may Play Now or Keep & Pass.\n" +
-                            "• When Corps Supply empties, discards (except top card) automatically reshuffle."
-                    )
-                    RuleSectionCard(
-                        title = "2. Calling \"HINOKAMI!\" (UNO!) & Catching +2",
-                        body = "• Shout \"Call Hinokami!\" when dropping to 1 card.\n" +
-                            "• If you forget and a rival acts before you call it, you draw 2 penalty cards!\n" +
-                            "• Watch rivals closely—if an opponent hits 1 card without calling HINOKAMI, tap \"Catch! (+2)\" to penalize them and earn +45 pts."
-                    )
-                    RuleSectionCard(
-                        title = "3. Action, Wild & +4 Bluff Challenges",
-                        body = "• Blitz (BLZ / Skip): Skips the next rival.\n" +
-                            "• Deflect (REV / Reverse): Flips turn direction (acts as Skip in 2-Player duels, and reflects +2/+4 when Stacking is ON).\n" +
-                            "• Burn (+2): Next rival draws 2 & loses their turn.\n" +
-                            "• Hashira Wild (WILD): Play anytime & pick the next Breathing Style (cleanses stacks when Stacking is ON).\n" +
-                            "• Moon +4: Pick Breathing Style, next draws 4 & skips (-40% gauge). Legally played only if you have NO active Breathing Style—or bluff and risk a Challenge! Caught bluff = sender draws 4; Clean hand = challenger draws 6!"
-                    )
-                    RuleSectionCard(
-                        title = "4. Official 500-Pt Scoring & Demon Slayer Arts",
-                        body = "• First to 0 cards wins the round (if you go out on +2 or +4, the next player still draws before points tally).\n" +
-                            "• Round UNO Points: Number cards (0–9) = face value; Deflect / Blitz / Burn = 20 pts; Hashira Wild / Moon +4 = 50 pts from opponents' leftover cards. First to 500 wins the Match!\n" +
-                            "• Demon Slayer Combat (toggleable): Chain ascending same-suit numbers (2→3→4) in Chain Mode (+20% Gauge each) and unleash Hinokami Kagura at 100% Gauge!"
-                    )
-                    RuleSectionCard(
-                        title = "5. House Rules & Rule Presets (in Battle Setup)",
-                        body = "• Corps Balanced (Default): Stacking +4/+2/Deflect, +4 Challenges, & Slayer Breathing Arts.\n" +
-                            "• Classic UNO: Strict official rules (No stacking, No chains/gauge).\n" +
-                            "• Hashira Chaos: Stacking ON + 7-0 Rule (7 = Swap Hands, 0 = Rotate All Hands) + Force Play ON."
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = onOpenGuidedTour,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                            .testTag("rules_replay_tour_button"),
-                        shape = MaterialTheme.shapes.medium
-                    ) {
-                        Text(stringResource(R.string.action_guided_tour))
-                    }
-                    Button(
-                        onClick = onDismiss,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                            .testTag("rules_return_button"),
-                        shape = MaterialTheme.shapes.medium
-                    ) {
-                        Text(stringResource(R.string.action_enter_corps))
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RuleSectionCard(title: String, body: String) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = LacquerSurfaceElevated,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = NichirinGold
-            )
-            Text(
-                text = body,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
 
 @Composable
 fun BattleSetupDialog(
@@ -950,6 +836,22 @@ fun BattleSetupDialog(
                             checked = rulesConfig.slayerArtsEnabled,
                             onCheckedChange = { checked ->
                                 onUpdateRules { it.copy(slayerArtsEnabled = checked) }
+                            }
+                        )
+                        HouseRuleToggleRow(
+                            title = "Breathing Type Advantage",
+                            subtitle = "Water > Flame > Beast > Thunder > Water (+10% Gauge & +20 pts)",
+                            checked = rulesConfig.styleAdvantageEnabled,
+                            onCheckedChange = { checked ->
+                                onUpdateRules { it.copy(styleAdvantageEnabled = checked) }
+                            }
+                        )
+                        HouseRuleToggleRow(
+                            title = "Story-on-Play & Story Chains",
+                            subtitle = "Show character backstories & unlock Pair / 3-Card Story Chains",
+                            checked = rulesConfig.storySynergiesEnabled,
+                            onCheckedChange = { checked ->
+                                onUpdateRules { it.copy(storySynergiesEnabled = checked) }
                             }
                         )
                     }
